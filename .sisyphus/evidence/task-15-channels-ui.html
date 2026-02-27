@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>通道管理 - Kira Provider Bench</title>
+  <style>
+    :root {
+      --primary-color: #0366d6;
+      --bg-color: #f6f8fa;
+      --border-color: #e1e4e8;
+      --text-color: #24292e;
+      --nav-bg: #24292e;
+      --nav-text: #ffffff;
+      --danger-color: #cb2431;
+      --success-color: #28a745;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: var(--text-color);
+      background-color: var(--bg-color);
+      display: flex;
+      height: 100vh;
+    }
+    /* Navigation */
+    nav {
+      width: 250px;
+      background-color: var(--nav-bg);
+      color: var(--nav-text);
+      display: flex;
+      flex-direction: column;
+    }
+    nav h2 {
+      padding: 20px;
+      margin: 0;
+      font-size: 1.2em;
+      border-bottom: 1px solid #444;
+    }
+    nav ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    nav li a {
+      display: block;
+      padding: 15px 20px;
+      color: #ccc;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    nav li a:hover {
+      background-color: #444;
+      color: #fff;
+    }
+    nav li a.active {
+      background-color: var(--primary-color);
+      color: #fff;
+    }
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.8em;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h3 {
+      margin-top: 0;
+    }
+    /* Buttons */
+    button {
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background-color: #e1e4e8;
+    }
+    button.primary {
+      background-color: var(--primary-color);
+      color: #fff;
+      border-color: var(--primary-color);
+    }
+    button.primary:hover {
+      background-color: #005cc5;
+    }
+    button.danger {
+      color: var(--danger-color);
+    }
+    button.danger:hover {
+      background-color: var(--danger-color);
+      color: #fff;
+    }
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th {
+      background-color: #f6f8fa;
+      font-weight: 600;
+    }
+    /* Forms */
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 20px;
+      border-radius: 6px;
+      width: 400px;
+      max-width: 90%;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .modal-header h3 {
+      margin: 0;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5em;
+      cursor: pointer;
+      padding: 0;
+    }
+    .modal-footer {
+      margin-top: 20px;
+      text-align: right;
+    }
+    /* Alerts */
+    .alert {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      display: none;
+    }
+    .alert.success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+    .alert.error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .import-section {
+      display: flex;
+      gap: 20px;
+    }
+    .import-box {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <h2>Kira Bench</h2>
+    <ul>
+      <li><a href="/channels" class="active">通道管理</a></li>
+      <li><a href="/test">测试执行</a></li>
+      <li><a href="/trends">历史趋势</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <h1>通道管理</h1>
+    
+    <div id="global-alert" class="alert"></div>
+
+    <div class="card">
+      <div class="flex-between">
+        <h3>渠道列表</h3>
+        <button class="primary" onclick="openModal()">添加渠道</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>名称</th>
+            <th>供应商</th>
+            <th>模型</th>
+            <th>Base URL</th>
+            <th>创建时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="channel-list">
+          <tr><td colspan="6">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="import-section">
+      <div class="card import-box">
+        <h3>导入 Assembly</h3>
+        <p>从本地目录导入 platform.json</p>
+        <div class="form-group">
+          <input type="text" id="assembly-path" placeholder="例如: ../Mira-Story-Creater/dist/kira.M.gemini-3.0@1.8.0">
+        </div>
+        <button onclick="importAssembly()">导入</button>
+      </div>
+
+      <div class="card import-box">
+        <h3>导入 JSONL 用例</h3>
+        <p>从本地文件导入测试用例</p>
+        <div class="form-group">
+          <input type="text" id="cases-path" placeholder="例如: ../Mira-Story-Creater/eval/cases/stress-char.jsonl">
+        </div>
+        <div class="form-group">
+          <input type="text" id="cases-assembly-id" placeholder="关联 Assembly ID (可选)">
+        </div>
+        <button onclick="importCases()">导入</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div id="channel-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">添加渠道</h3>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="channel-form" onsubmit="submitForm(event)">
+        <input type="hidden" id="channel-id">
+        <div class="form-group">
+          <label>名称</label>
+          <input type="text" id="channel-name" required>
+        </div>
+        <div class="form-group">
+          <label>供应商名</label>
+          <input type="text" id="channel-provider" required>
+        </div>
+        <div class="form-group">
+          <label>Base URL</label>
+          <input type="url" id="channel-url" required>
+        </div>
+        <div class="form-group">
+          <label>API Key</label>
+          <input type="password" id="channel-key" required>
+        </div>
+        <div class="form-group">
+          <label>模型</label>
+          <input type="text" id="channel-model" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal()">取消</button>
+          <button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Utility: Show alert
+    function showAlert(message, type = 'success') {
+      const alertEl = document.getElementById('global-alert');
+      alertEl.textContent = message;
+      alertEl.className = `alert ${type}`;
+      setTimeout(() => {
+        alertEl.className = 'alert';
+      }, 3000);
+    }
+
+    // Fetch and render channels
+    async function loadChannels() {
+      try {
+        const res = await fetch('/api/channels');
+        if (!res.ok) throw new Error('加载失败');
+        const channels = await res.json();
+        
+        const tbody = document.getElementById('channel-list');
+        tbody.innerHTML = '';
+        
+        if (channels.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6">暂无渠道</td></tr>';
+          return;
+        }
+
+        channels.forEach(ch => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(ch.name)}</td>
+            <td>${escapeHtml(ch.provider_name)}</td>
+            <td>${escapeHtml(ch.model)}</td>
+            <td>${escapeHtml(ch.base_url)}</td>
+            <td>${new Date(ch.created_at).toLocaleString()}</td>
+            <td>
+              <button onclick='editChannel(${JSON.stringify(ch).replace(/'/g, "&#39;")})'>编辑</button>
+              <button class="danger" onclick="deleteChannel('${ch.id}')">删除</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // Modal logic
+    function openModal(channel = null) {
+      const modal = document.getElementById('channel-modal');
+      const form = document.getElementById('channel-form');
+      const title = document.getElementById('modal-title');
+      
+      form.reset();
+      
+      if (channel) {
+        title.textContent = '编辑渠道';
+        document.getElementById('channel-id').value = channel.id;
+        document.getElementById('channel-name').value = channel.name;
+        document.getElementById('channel-provider').value = channel.provider_name;
+        document.getElementById('channel-url').value = channel.base_url;
+        document.getElementById('channel-key').value = channel.api_key;
+        document.getElementById('channel-model').value = channel.model;
+      } else {
+        title.textContent = '添加渠道';
+        document.getElementById('channel-id').value = '';
+      }
+      
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('channel-modal').classList.remove('active');
+    }
+
+    function editChannel(channel) {
+      openModal(channel);
+    }
+
+    // Form submission
+    async function submitForm(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('channel-id').value;
+      const payload = {
+        name: document.getElementById('channel-name').value,
+        provider_name: document.getElementById('channel-provider').value,
+        base_url: document.getElementById('channel-url').value,
+        api_key: document.getElementById('channel-key').value,
+        model: document.getElementById('channel-model').value
+      };
+
+      const url = id ? `/api/channels/${id}` : '/api/channels';
+      const method = id ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || '保存失败');
+        }
+        
+        showAlert('保存成功');
+        closeModal();
+        loadChannels();
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // Delete channel
+    async function deleteChannel(id) {
+      if (!confirm('确定要删除此渠道吗？')) return;
+      
+      try {
+        const res = await fetch(`/api/channels/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || '删除失败');
+        }
+        showAlert('删除成功');
+        loadChannels();
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // Import Assembly
+    async function importAssembly() {
+      const path = document.getElementById('assembly-path').value;
+      if (!path) return showAlert('请输入路径', 'error');
+      
+      try {
+        const res = await fetch('/api/assemblies/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path })
+        });
+        
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || '导入失败');
+        }
+        
+        showAlert('Assembly 导入成功');
+        document.getElementById('assembly-path').value = '';
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // Import Cases
+    async function importCases() {
+      const path = document.getElementById('cases-path').value;
+      const assembly_id = document.getElementById('cases-assembly-id').value;
+      if (!path) return showAlert('请输入路径', 'error');
+      
+      const payload = { path };
+      if (assembly_id) payload.assembly_id = assembly_id;
+      
+      try {
+        const res = await fetch('/api/cases/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || '导入失败');
+        }
+        
+        const data = await res.json();
+        showAlert(`导入成功: 导入 ${data.imported} 条, 跳过 ${data.skipped} 条`);
+        document.getElementById('cases-path').value = '';
+        document.getElementById('cases-assembly-id').value = '';
+      } catch (err) {
+        showAlert(err.message, 'error');
+      }
+    }
+
+    // Helper
+    function escapeHtml(unsafe) {
+      if (!unsafe) return '';
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', loadChannels);
+  </script>
+</body>
+</html>

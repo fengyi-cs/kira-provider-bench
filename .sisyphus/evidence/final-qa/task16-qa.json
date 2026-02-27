@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "page": "/channels",
+      "screenshot": ".sisyphus/evidence/final-qa/task16-channels.png"
+    },
+    {
+      "page": "/test",
+      "screenshot": ".sisyphus/evidence/final-qa/task16-test.png"
+    },
+    {
+      "page": "/trends",
+      "screenshot": ".sisyphus/evidence/final-qa/task16-trends.png"
+    }
+  ],
+  "consoleErrors": []
+}

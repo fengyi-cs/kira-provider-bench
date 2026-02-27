@@ -1,0 +1,113 @@
+=== QA Scenario 04: Full Integration Path ===
+Timestamp: 2026-02-25T21:28:25+02:00
+Fixture dir: /tmp/kpb-qa-SP6p2Z
+
+--- Step 1: Create Channel ---
+{
+    "id": "e62d94f2-3e31-4310-870a-0445d37a69ec",
+    "name": "QA-Integration-Channel",
+    "provider_name": "openai-compatible",
+    "base_url": "https://api.example.com",
+    "api_key": "sk-qa-integration",
+    "model": "test-model",
+    "created_at": "2026-02-25T19:28:25.906Z",
+    "updated_at": "2026-02-25T19:28:25.906Z"
+}
+Channel ID: e62d94f2-3e31-4310-870a-0445d37a69ec
+
+--- Step 2: Import Assembly ---
+{
+    "id": "4eeaa6d8-b2cf-470d-a5e8-8901547af485",
+    "name": "qa-test",
+    "version": "1.0.0",
+    "platform_json": "{\"header_template\":[{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are a helpful QA test assistant.\"}]}],\"footer_template\":[],\"user_content_template\":\"Input={{user_input}} Topic={{topic}}\"}",
+    "created_at": "2026-02-25T19:28:25.957Z"
+}
+Assembly ID: 4eeaa6d8-b2cf-470d-a5e8-8901547af485
+
+--- Step 3: Import Cases ---
+{
+    "imported": 3,
+    "skipped": 0,
+    "total": 3
+}
+
+--- Step 4: List Cases ---
+Case IDs: ["qa-case-003", "qa-case-002", "qa-case-001"]
+
+--- Step 5: Create Test Run ---
+{
+    "test_run_id": "3369e22c-af9b-4948-b91c-21e41f4c4356",
+    "status": "running"
+}
+Test Run ID: 3369e22c-af9b-4948-b91c-21e41f4c4356
+
+--- Step 6: SSE Progress Stream ---
+data: {"type":"done","status":"completed"}
+
+
+--- Step 7: Test Run Detail ---
+{
+    "id": "3369e22c-af9b-4948-b91c-21e41f4c4356",
+    "name": "run-2026-02-25T19:28:26.060Z",
+    "status": "completed",
+    "config_json": "{\"config\":{\"precheckCount\":1,\"testCount\":1,\"skipOnPrecheckFail\":false,\"requestTimeout\":5,\"concurrentRequests\":1,\"retryOnFailure\":false,\"retryCount\":0},\"assembly_id\":\"4eeaa6d8-b2cf-470d-a5e8-8901547af485\",\"channel_ids\":[\"e62d94f2-3e31-4310-870a-0445d37a69ec\"],\"case_ids\":[\"qa-case-003\",\"qa-case-002\",\"qa-case-001\"],\"created_at\":\"2026-02-25T19:28:26.060Z\"}",
+    "started_at": null,
+    "completed_at": "2026-02-25T19:28:26.087Z",
+    "created_at": "2026-02-25T19:28:26.060Z",
+    "channels": [
+        {
+            "id": "64cd15a8-636e-4d11-9cc1-de3460b4d368",
+            "test_run_id": "3369e22c-af9b-4948-b91c-21e41f4c4356",
+            "channel_id": "e62d94f2-3e31-4310-870a-0445d37a69ec",
+            "status": "completed",
+            "precheck_passed": 0
+        }
+    ],
+    "metrics": [
+        {
+            "id": "ca869292-62bc-4f47-99a2-68ddf4e22b2e",
+            "test_run_id": "3369e22c-af9b-4948-b91c-21e41f4c4356",
+            "channel_id": "e62d94f2-3e31-4310-870a-0445d37a69ec",
+            "connectivity_rate": 0,
+            "business_refusal_rate": 100,
+            "truncation_rate": 0,
+            "avg_response_time_ms": 0,
+            "p95_response_time_ms": 0,
+            "total_requests": 1,
+            "successful_requests": 0,
+            "config_summary": "\u9884\u68c0 1 \u6b21 | \u6d4b\u8bd5 1 \u6b21 | \u5e76\u53d1 1 | \u8d85\u65f6 5s"
+        }
+    ]
+}
+
+--- Step 8: Report ---
+Status: completed
+Overview: {
+  "test_run_id": "3369e22c-af9b-4948-b91c-21e41f4c4356",
+  "test_run_name": "run-2026-02-25T19:28:26.060Z",
+  "test_run_status": "completed",
+  "created_at": "2026-02-25T19:28:26.060Z",
+  "completed_at": "2026-02-25T19:28:26.087Z",
+  "total_channels": 1,
+  "total_formal_requests": 1,
+  "successful_formal_requests": 0,
+  "connectivity_rate": 0,
+  "business_refusal_rate": 100,
+  "truncation_rate": 0,
+  "avg_response_time_ms": 0,
+  "p95_response_time_ms": 0
+}
+Has ranking: False
+Has table: False
+
+--- Step 9: Trends ---
+Trend data points: 1
+First point keys: ['id', 'test_run_id', 'channel_id', 'connectivity_rate', 'business_refusal_rate', 'truncation_rate', 'avg_response_time_ms', 'p95_response_time_ms', 'total_requests', 'successful_requests']
+
+--- Step 10: Test Runs List ---
+Total test runs: 2
+  - 3369e22c... status=completed
+  - d3857fa7... status=completed
+
+RESULT: Integration path completed

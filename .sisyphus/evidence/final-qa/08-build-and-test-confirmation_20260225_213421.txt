@@ -1,0 +1,14 @@
+=== QA Scenario 08: Build & Test Confirmation ===
+Timestamp: 2026-02-25T21:34:21+02:00
+
+--- bun test --run ---
+bun test v1.3.8 (b64edcb4)
+
+--- bun run build ---
+   [4ms]  bundle  23 modules
+  [71ms] compile  kira-bench
+
+--- Binary exists ---
+-rwxr-xr-x 1 narsion narsion 102119641 Feb 25 21:34 /home/narsion/repos/kira-provider-bench/kira-bench
+
+RESULT: Build and tests pass

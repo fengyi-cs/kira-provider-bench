@@ -1,0 +1,21 @@
+{
+  "name": "kira-provider-bench",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "test": "bun test --run",
+    "build:web": "bun run scripts/build-web.ts",
+    "dev:web": "bun run --cwd web dev",
+    "build": "bun run build:web && bun build --compile src/index.ts --outfile kira-bench"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/bun": "latest",
+    "playwright": "^1.58.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

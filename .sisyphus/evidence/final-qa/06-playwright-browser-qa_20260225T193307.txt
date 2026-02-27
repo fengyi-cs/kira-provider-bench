@@ -1,0 +1,32 @@
+=== Playwright QA Summary ===
+Timestamp: 2026-02-25T19:33:15.611Z
+Total: 26 | Pass: 26 | Fail: 0
+
+[PASS] Index-Title-Chinese: Title="Kira 供应商评测", H1="Kira 供应商评测" (screenshot: screenshot-index-2026-02-25T19-33-07.png)
+[PASS] Index-Lang-Attribute: lang="zh-CN"
+[PASS] Index-Nav-Links: All 3 nav links present with Chinese labels
+[PASS] Index-API-Base-Chinese: API base path label in Chinese
+[PASS] Channels-Title: Title="通道管理 - Kira 供应商评测" (screenshot: screenshot-channels-2026-02-25T19-33-07.png)
+[PASS] Channels-Nav-Brand: Nav contains Chinese brand
+[PASS] Channels-No-JS-Errors: No JavaScript errors on page load
+[PASS] Channels-Page-Loads: Page loaded, body length: 7535 chars
+[PASS] Channels-Chinese-Labels: Found 3/3 Chinese labels
+[PASS] Test-Title: Title="测试执行 - Kira 供应商评测" (screenshot: screenshot-test-2026-02-25T19-33-07.png)
+[PASS] Test-Chinese-Labels: Found 3/3 Chinese labels
+[PASS] Test-SSE-Reconnect-Code: SSE reconnect logic present in page
+[PASS] Test-No-JS-Errors: No JavaScript errors on page load
+[PASS] Test-Page-Loads: Test page loaded successfully
+[PASS] Trends-Title: Title="历史趋势 - Kira 供应商评测" (screenshot: screenshot-trends-2026-02-25T19-33-07.png)
+[PASS] Trends-Nav-Brand: Nav brand in Chinese
+[PASS] Trends-No-JS-Errors: No JavaScript errors on page load
+[PASS] Trends-Page-Loads: Trends page loaded successfully
+[PASS] Channels-Has-Create-Form: Channel creation form/button found
+[PASS] Channels-Interaction: Channels page interaction tested (screenshot: screenshot-channels-interaction-2026-02-25T19-33-07.png)
+[PASS] Nav-Index-To-Channels: Navigated to http://localhost:3000/channels
+[PASS] Nav-Channels-To-Test: Navigated to http://localhost:3000/test
+[PASS] Nav-Test-To-Trends: Navigated to http://localhost:3000/trends
+[PASS] Navigation-Complete: Full navigation cycle completed (screenshot: screenshot-navigation-final-2026-02-25T19-33-07.png)
+[PASS] 404-Page: Got 404 for nonexistent page
+[PASS] 404-Screenshot: 404 page screenshot captured (screenshot: screenshot-404-page-2026-02-25T19-33-07.png)
+
+VERDICT: ALL PASS

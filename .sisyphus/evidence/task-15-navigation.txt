@@ -1,0 +1,4 @@
+Verified navigation links in HTML:
+- /channels
+- /test
+- /trends

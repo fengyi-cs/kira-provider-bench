@@ -1,0 +1,27 @@
+=== QA Scenario 03: Assemblies & Cases ===
+Timestamp: 2026-02-25T21:27:37+02:00
+
+--- GET /api/assemblies (list) ---
+[]
+
+--- GET /api/cases (list all) ---
+Total cases: 0
+
+--- GET /api/cases?suite=... (filter by suite) ---
+First suite: none
+Cases in suite "none": 0
+
+--- GET /api/cases?assembly_id=... (filter by assembly) ---
+First assembly ID: none
+Cases for assembly: 0
+
+--- GET /api/assemblies/<id> (single) ---
+{
+    "error": "Assembly not found",
+    "code": 404
+}
+
+--- GET /api/assemblies/nonexistent (404) ---
+{"error":"Assembly not found","code":404}
+HTTP_STATUS: 404
+RESULT: Assemblies and cases listing/filtering verified

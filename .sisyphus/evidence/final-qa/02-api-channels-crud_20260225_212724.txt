@@ -1,0 +1,56 @@
+=== QA Scenario 02: Channels CRUD ===
+Timestamp: 2026-02-25T21:27:24+02:00
+
+--- GET /api/channels (list existing) ---
+[
+    {
+        "id": "83834871-d514-4413-a74e-4b24152c2c34",
+        "name": "channel-random",
+        "provider_name": "openai-compatible",
+        "base_url": "https://example.test",
+        "api_key": "sk-test",
+        "model": "test-model",
+        "created_at": "2026-02-25T19:24:30.220Z",
+        "updated_at": "2026-02-25T19:24:30.220Z"
+    }
+]
+
+--- POST /api/channels (create new) ---
+{"id":"fd6c1700-c61b-4a92-a131-51a6dee3215f","name":"QA-Test-Channel","provider_name":"openai","base_url":"https://api.example.com","api_key":"sk-test-qa-key","model":"gpt-4o","created_at":"2026-02-25T19:27:24.117Z","updated_at":"2026-02-25T19:27:24.117Z"}
+HTTP_STATUS: 201
+Created channel ID: fd6c1700-c61b-4a92-a131-51a6dee3215f
+
+--- GET /api/channels/fd6c1700-c61b-4a92-a131-51a6dee3215f (read single) ---
+{
+    "id": "fd6c1700-c61b-4a92-a131-51a6dee3215f",
+    "name": "QA-Test-Channel",
+    "provider_name": "openai",
+    "base_url": "https://api.example.com",
+    "api_key": "sk-test-qa-key",
+    "model": "gpt-4o",
+    "created_at": "2026-02-25T19:27:24.117Z",
+    "updated_at": "2026-02-25T19:27:24.117Z"
+}
+
+--- PUT /api/channels/fd6c1700-c61b-4a92-a131-51a6dee3215f (update) ---
+{"id":"fd6c1700-c61b-4a92-a131-51a6dee3215f","name":"QA-Test-Channel-Updated","provider_name":"openai","base_url":"https://api.example.com","api_key":"sk-test-qa-key","model":"gpt-4o-mini","created_at":"2026-02-25T19:27:24.117Z","updated_at":"2026-02-25T19:27:24.170Z"}
+HTTP_STATUS: 200
+--- GET /api/channels/fd6c1700-c61b-4a92-a131-51a6dee3215f (verify update) ---
+{
+    "id": "fd6c1700-c61b-4a92-a131-51a6dee3215f",
+    "name": "QA-Test-Channel-Updated",
+    "provider_name": "openai",
+    "base_url": "https://api.example.com",
+    "api_key": "sk-test-qa-key",
+    "model": "gpt-4o-mini",
+    "created_at": "2026-02-25T19:27:24.117Z",
+    "updated_at": "2026-02-25T19:27:24.170Z"
+}
+
+--- DELETE /api/channels/fd6c1700-c61b-4a92-a131-51a6dee3215f ---
+{"success":true}
+HTTP_STATUS: 200
+--- GET /api/channels/fd6c1700-c61b-4a92-a131-51a6dee3215f (verify deleted = 404) ---
+{"error":"Channel not found","code":404}
+HTTP_STATUS: 404
+RESULT: Full CRUD lifecycle verified

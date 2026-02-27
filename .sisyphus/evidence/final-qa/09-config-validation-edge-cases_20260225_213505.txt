@@ -1,0 +1,29 @@
+=== QA Scenario 09: Config Validation (with real data) ===
+Timestamp: 2026-02-25T21:35:05+02:00
+Channel: c96c27b2-9da2-4c75-9b0d-38e366472842, Assembly: c9eb3ca1-117d-432b-a6d5-101fcbef9bf2
+
+--- negative precheckCount ---
+{"error":"预检次数必须大于 0","code":500}
+HTTP: 500
+
+--- zero testCount ---
+{"error":"测试次数必须大于 0","code":500}
+HTTP: 500
+
+--- negative requestTimeout ---
+{"error":"请求超时必须大于 0","code":500}
+HTTP: 500
+
+--- zero concurrentRequests ---
+{"error":"并发请求数必须至少为 1","code":500}
+HTTP: 500
+
+--- nonexistent channel in mix ---
+{"error":"Channel 'nonexistent' not found","code":404}
+HTTP: 404
+
+--- nonexistent case_ids ---
+{"error":"No matching test cases found for the provided case_ids","code":400}
+HTTP: 400
+
+RESULT: Config validation edge cases tested with real data

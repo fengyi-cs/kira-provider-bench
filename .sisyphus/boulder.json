@@ -1,0 +1,13 @@
+{
+  "active_plan": "/home/narsion/repos/kira/kira-provider-bench/.sisyphus/plans/frontend-upgrade.md",
+  "started_at": "2026-02-26T15:00:37.106Z",
+  "session_ids": [
+    "ses_36588ad94ffe7N5nLXXt6dfLSb",
+    "ses_3656e12f0ffeptBsHs0IPmTgWI",
+    "ses_3653d01a5ffeNSy1dEY2zoiHMY",
+    "ses_36536789bffej888tePcU8Gnc7",
+    "ses_36192171dffeGl4Pf5BUIwCrr5"
+  ],
+  "plan_name": "frontend-upgrade",
+  "agent": "atlas"
+}

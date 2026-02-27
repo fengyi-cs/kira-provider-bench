@@ -1,0 +1,30 @@
+=== QA Scenario 09: Config Validation Edge Cases ===
+Timestamp: 2026-02-25T21:34:33+02:00
+
+Channel: c96c27b2-9da2-4c75-9b0d-38e366472842, Assembly: NONE, Cases: []
+
+--- Config: negative precheckCount ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP: 400
+
+--- Config: zero testCount ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP: 400
+
+--- Config: negative requestTimeout ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP: 400
+
+--- Config: zero concurrentRequests ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP: 400
+
+--- Config: mix of valid and invalid channel_ids ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP: 400
+
+--- Config: nonexistent case_ids ---
+{"error":"Assembly not found","code":404}
+HTTP: 404
+
+RESULT: Config validation edge cases tested

@@ -1,0 +1,6 @@
+Verified HTML structure using curl:
+- Navigation bar exists
+- Channel list table exists
+- Add channel form exists
+- Import Assembly and JSONL cases forms exist
+- Inline CSS and vanilla JS used

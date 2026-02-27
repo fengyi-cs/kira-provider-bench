@@ -1,0 +1,29 @@
+=== QA Scenario 07: SSE Progress & Test Config ===
+Timestamp: 2026-02-25T21:33:47+02:00
+
+--- SSE for completed run ---
+Completed run ID: 3369e22c-af9b-4948-b91c-21e41f4c4356
+data: {"type":"done","status":"completed"}
+
+
+--- SSE for nonexistent run ---
+{"error":"Test run not found","code":404}
+HTTP_STATUS: 404
+--- Default test config (via API test run creation) ---
+Testing config validation with invalid values...
+{"error":"Channel 'x' not found","code":404}
+HTTP_STATUS: 404
+{"error":"Channel 'x' not found","code":404}
+HTTP_STATUS: 404
+{"error":"Channel 'x' not found","code":404}
+HTTP_STATUS: 404
+--- Compiled binary health check ---
+Binary exists: -rwxr-xr-x 1 narsion narsion 102119641 Feb 25 21:24 /home/narsion/repos/kira-provider-bench/kira-bench
+Binary size: 102119641 bytes
+
+--- Test runs list ---
+Total runs: 2
+  ID: 3369e22c-af9... status=completed name=run-2026-02-25T19:28:26.060Z
+  ID: d3857fa7-24f... status=completed name=run-2026-02-25T19:24:30.220Z
+
+RESULT: SSE and test config scenarios verified

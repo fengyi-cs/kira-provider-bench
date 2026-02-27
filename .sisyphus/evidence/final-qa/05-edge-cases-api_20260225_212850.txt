@@ -1,0 +1,52 @@
+=== QA Scenario 05: Edge Cases ===
+Timestamp: 2026-02-25T21:28:50+02:00
+
+--- Edge 1: Create channel with missing fields ---
+{"error":"Field 'provider_name' is required and cannot be empty","code":400}
+HTTP_STATUS: 400
+--- Edge 2: Create channel with empty body ---
+{"error":"Field 'name' is required and cannot be empty","code":400}
+HTTP_STATUS: 400
+--- Edge 3: Create channel with no body ---
+{"error":"Request body is empty","code":500}
+HTTP_STATUS: 500
+--- Edge 4: Update nonexistent channel ---
+{"error":"Channel with id 'nonexistent-id' not found","code":404}
+HTTP_STATUS: 404
+--- Edge 5: Delete nonexistent channel ---
+{"error":"Channel with id 'nonexistent-id' not found","code":404}
+HTTP_STATUS: 404
+--- Edge 6: Import assembly with invalid path ---
+{"error":"Invalid assembly directory name 'path': expected format 'name@version' (must contain '@')","code":400}
+HTTP_STATUS: 400
+--- Edge 7: Import assembly with no path ---
+{"error":"path is required","code":400}
+HTTP_STATUS: 400
+--- Edge 8: Import cases with invalid path ---
+{"error":"ENOENT: no such file or directory, open '/nonexistent/cases.jsonl'","code":500}
+HTTP_STATUS: 500
+--- Edge 9: Create test run with empty channel_ids ---
+{"error":"channel_ids must be a non-empty array","code":400}
+HTTP_STATUS: 400
+--- Edge 10: Create test run with empty case_ids ---
+{"error":"case_ids must be a non-empty array","code":400}
+HTTP_STATUS: 400
+--- Edge 11: Create test run with missing assembly_id ---
+{"error":"assembly_id is required","code":400}
+HTTP_STATUS: 400
+--- Edge 12: Get report for nonexistent run ---
+{"error":"Test run not found","code":404}
+HTTP_STATUS: 404
+--- Edge 13: Get progress for nonexistent run ---
+{"error":"Test run not found","code":404}
+HTTP_STATUS: 404
+--- Edge 14: Trends with no filter ---
+Rows: 2
+
+--- Edge 15: Trends with nonexistent channel ---
+Rows: 0
+
+--- Edge 16: Comparative trends ---
+Rows: 3
+
+RESULT: Edge cases tested

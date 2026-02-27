@@ -1,0 +1,40 @@
+Task 4: 通用 UI 组件库 - Verification Evidence
+
+1. TypeScript Verification:
+$ cd web && bunx tsc --noEmit
+(No output means success)
+
+2. Build Verification:
+$ cd web && bun run build
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 11 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.45 kB │ gzip: 0.29 kB
+dist/assets/index-649Zrot3.css  25.44 kB │ gzip: 5.53 kB
+dist/assets/index-i7oHjmdq.js   16.32 kB │ gzip: 6.96 kB
+✓ built in 141ms
+
+3. Component Count Verification:
+$ cd web && ls src/components/*.tsx | wc -l
+15
+
+4. Created Components:
+web/src/components/Badge.tsx
+web/src/components/Button.tsx
+web/src/components/Card.tsx
+web/src/components/Checkbox.tsx
+web/src/components/EmptyState.tsx
+web/src/components/Input.tsx
+web/src/components/Loading.tsx
+web/src/components/Modal.tsx
+web/src/components/ProgressBar.tsx
+web/src/components/Radio.tsx
+web/src/components/SearchInput.tsx
+web/src/components/Select.tsx
+web/src/components/Table.tsx
+web/src/components/Tabs.tsx
+web/src/components/Tooltip.tsx
+web/src/components/index.ts
+web/src/hooks/useToast.tsx
