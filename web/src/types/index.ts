@@ -64,6 +64,14 @@ export interface ImportAssemblyInput {
   path: string;
 }
 
+export interface ImportAssembliesResult {
+  imported: number;
+  skipped: number;
+  total: number;
+  assemblies: Assembly[];
+  errors: string[];
+}
+
 export interface UploadTemplateInput {
   name: string;
   version: string;
@@ -89,6 +97,14 @@ export interface TestCase {
 export interface ImportCasesInput {
   path: string;
   assembly_id?: string;
+}
+
+export interface CreateCaseInput {
+  case_id?: string;
+  suite?: string;
+  assembly_id: string;
+  vars?: Record<string, unknown> | string;
+  user_input?: string;
 }
 
 export interface ImportResult {

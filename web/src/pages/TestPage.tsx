@@ -2,12 +2,53 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks'
 import { Card, Select, Checkbox, Input, Button, ProgressBar, Badge, SearchInput, ReportCard, ResultTable, Modal, EmptyState } from '../components';
 import { listAssemblies } from '../api/assemblies';
 import { listChannels } from '../api/channels';
-import { listCases, importCases } from '../api/cases';
+import { listCases, importCases, createCase } from '../api/cases';
 import { useTestRun } from '../hooks/useTestRun';
 import { getTestRunReport } from '../api/test-runs';
 import type { Assembly, Channel, TestCase, TestConfig, FullReport, ImportResult } from '../types';
 import { useDragSort } from '../hooks/useDragSort';
 import { useI18n } from '../i18n';
+
+function collectTemplateStrings(node: unknown, output: string[]): void {
+  if (typeof node === 'string') {
+    output.push(node);
+    return;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((item) => collectTemplateStrings(item, output));
+    return;
+  }
+  if (typeof node === 'object' && node !== null) {
+    Object.values(node).forEach((value) => collectTemplateStrings(value, output));
+  }
+}
+
+function extractTemplateSlots(platformJson: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(platformJson);
+  } catch {
+    return [];
+  }
+
+  const fragments: string[] = [];
+  collectTemplateStrings(parsed, fragments);
+
+  const slotRegex = /\{\{\s*([^{}]+?)\s*\}\}/g;
+  const slots = new Set<string>();
+
+  for (const fragment of fragments) {
+    let match: RegExpExecArray | null = slotRegex.exec(fragment);
+    while (match) {
+      const slot = match[1]?.trim();
+      if (slot) slots.add(slot);
+      match = slotRegex.exec(fragment);
+    }
+    slotRegex.lastIndex = 0;
+  }
+
+  return Array.from(slots);
+}
 
 export function TestPage() {
   const { t } = useI18n();
@@ -47,6 +88,24 @@ export function TestPage() {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const selectedAssemblyData = useMemo(
+    () => assemblies.find((item) => item.id === selectedAssembly) ?? null,
+    [assemblies, selectedAssembly],
+  );
+
+  const templateSlots = useMemo(
+    () => selectedAssemblyData ? extractTemplateSlots(selectedAssemblyData.platform_json) : [],
+    [selectedAssemblyData],
+  );
+
+  const [builderCaseId, setBuilderCaseId] = useState('');
+  const [builderSuite, setBuilderSuite] = useState('default');
+  const [builderUserInput, setBuilderUserInput] = useState('');
+  const [builderSlots, setBuilderSlots] = useState<Record<string, string>>({});
+  const [builderLoading, setBuilderLoading] = useState(false);
+  const [builderError, setBuilderError] = useState<string | null>(null);
+  const [builderSuccess, setBuilderSuccess] = useState<string | null>(null);
+
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -83,6 +142,20 @@ export function TestPage() {
     };
     loadCases();
   }, [selectedAssembly, t]);
+
+  useEffect(() => {
+    const initialSlots: Record<string, string> = {};
+    templateSlots.forEach((slot) => {
+      if (slot === 'user_input' || slot === 'userInput') return;
+      initialSlots[slot] = '';
+    });
+    setBuilderSlots(initialSlots);
+    setBuilderCaseId('');
+    setBuilderSuite('default');
+    setBuilderUserInput('');
+    setBuilderError(null);
+    setBuilderSuccess(null);
+  }, [selectedAssembly, templateSlots]);
 
   useEffect(() => {
     if (status === 'done' && runId) {
@@ -128,8 +201,56 @@ export function TestPage() {
   };
 
   const assemblyOptions = useMemo(() => 
-    assemblies.map(a => ({ label: a.id, value: a.id })),
+    assemblies.map((a) => ({
+      label: `${a.name || a.id} (${a.version})`,
+      value: a.id,
+    })),
   [assemblies]);
+
+  const updateBuilderSlot = (slot: string, value: string) => {
+    setBuilderSlots((prev) => ({
+      ...prev,
+      [slot]: value,
+    }));
+  };
+
+  const handleCreateCase = async () => {
+    if (!selectedAssembly) {
+      setBuilderError(t('test.caseBuilderNeedAssembly'));
+      return;
+    }
+
+    const vars: Record<string, string> = {};
+    Object.entries(builderSlots).forEach(([slot, value]) => {
+      const trimmed = value.trim();
+      if (!trimmed) return;
+      vars[slot] = trimmed;
+    });
+
+    setBuilderLoading(true);
+    setBuilderError(null);
+    setBuilderSuccess(null);
+    try {
+      await createCase({
+        assembly_id: selectedAssembly,
+        case_id: builderCaseId.trim() || undefined,
+        suite: builderSuite.trim() || 'default',
+        user_input: builderUserInput.trim(),
+        vars,
+      });
+
+      const casesData = await listCases({ assembly_id: selectedAssembly });
+      setCases(casesData);
+      setSelectedCases(casesData.map((item) => item.case_id));
+      setBuilderCaseId('');
+      setBuilderUserInput('');
+      setBuilderSuccess(t('test.caseBuilderCreated'));
+    } catch (err: unknown) {
+      setBuilderError(err instanceof Error ? err.message : t('test.importErr'));
+    } finally {
+      setBuilderLoading(false);
+    }
+  };
 
   const toggleChannel = (id: string) => {
     setSelectedChannels(prev => 
@@ -261,7 +382,7 @@ export function TestPage() {
   const totalCaseCount = cases.length;
 
   return (
-    <div className="animate-page-transition space-y-6">
+    <div className="animate-page-transition space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">{t('test.title')}</h1>
         {status === 'done' && (
@@ -348,13 +469,9 @@ export function TestPage() {
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     {!isRunning && selectedAssembly && (
-                      <button
-                        type="button"
-                        className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-800"
-                        onClick={handleImportOpen}
-                      >
-                        {t('test.importJsonl')}
-                      </button>
+                      <Button variant="secondary" size="sm" onClick={handleImportOpen}>
+                        {t('test.openAdvancedImport')}
+                      </Button>
                     )}
                     {filteredCases.length > 0 && (
                       <>
@@ -395,6 +512,92 @@ export function TestPage() {
                     disabled={isRunning || cases.length === 0}
                   />
                 </div>
+                {selectedAssembly && (
+                  <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-semibold text-gray-900">{t('test.caseBuilderTitle')}</h4>
+                        <p className="mt-1 text-xs text-gray-600">{t('test.caseBuilderDesc')}</p>
+                      </div>
+                      {!isRunning && (
+                        <Button variant="secondary" size="sm" onClick={handleImportOpen}>
+                          {t('test.importJsonl')}
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        label={t('test.caseBuilderCaseId')}
+                        placeholder={t('test.caseBuilderCaseIdPlaceholder')}
+                        value={builderCaseId}
+                        onChange={(e) => setBuilderCaseId(e.currentTarget.value)}
+                        disabled={isRunning || builderLoading}
+                        fullWidth
+                      />
+                      <Input
+                        label={t('test.caseBuilderSuite')}
+                        placeholder={t('test.caseBuilderSuitePlaceholder')}
+                        value={builderSuite}
+                        onChange={(e) => setBuilderSuite(e.currentTarget.value)}
+                        disabled={isRunning || builderLoading}
+                        fullWidth
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="builder-user-input">
+                        {t('test.caseBuilderUserInput')}
+                      </label>
+                      <textarea
+                        id="builder-user-input"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none transition-all duration-200 ease-out placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                        rows={3}
+                        placeholder={t('test.caseBuilderUserInputPlaceholder')}
+                        value={builderUserInput}
+                        onInput={(e) => setBuilderUserInput((e.target as HTMLTextAreaElement).value)}
+                        disabled={isRunning || builderLoading}
+                      />
+                    </div>
+
+                    {Object.keys(builderSlots).length === 0 ? (
+                      <p className="text-xs text-gray-500">{t('test.caseBuilderNoSlots')}</p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {Object.entries(builderSlots).map(([slot, value]) => (
+                          <Input
+                            key={slot}
+                            label={t('test.caseBuilderSlotValue', { slot })}
+                            value={value}
+                            onChange={(e) => updateBuilderSlot(slot, e.currentTarget.value)}
+                            disabled={isRunning || builderLoading}
+                            fullWidth
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {builderError && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {builderError}
+                      </div>
+                    )}
+                    {builderSuccess && (
+                      <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+                        {builderSuccess}
+                      </div>
+                    )}
+
+                    <Button
+                      size="sm"
+                      onClick={handleCreateCase}
+                      isLoading={builderLoading}
+                      disabled={isRunning || builderLoading}
+                    >
+                      {t('test.caseBuilderCreate')}
+                    </Button>
+                  </div>
+                )}
                 
                 <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3">
                   {!selectedAssembly ? (
@@ -407,11 +610,6 @@ export function TestPage() {
                     <EmptyState
                       title={t('test.noCases')}
                       description={t('test.noCasesDesc')}
-                      action={
-                        <Button variant="secondary" size="sm" onClick={handleImportOpen}>
-                          {t('test.importJsonl')}
-                        </Button>
-                      }
                       className="border-0 bg-transparent py-6"
                     />
                   ) : filteredCases.length === 0 ? (
@@ -538,7 +736,7 @@ export function TestPage() {
 
         {/* Right Column: Progress */}
         <div className="space-y-6">
-          {(status !== 'idle' || runId) && (
+          {(status !== 'idle' || runId) ? (
             <Card title={t('test.progress')}>
               <div className="space-y-6">
                 <div>
@@ -581,6 +779,10 @@ export function TestPage() {
                 )}
 
               </div>
+            </Card>
+          ) : (
+            <Card title={t('test.streamPanel')}>
+              <p className="text-sm text-gray-600">{t('test.streamHint')}</p>
             </Card>
           )}
         </div>

@@ -3,7 +3,13 @@
  */
 
 import { get, post } from './client';
-import type { TestCase, ImportCasesInput, ImportResult, CaseFilters } from '@/types';
+import type {
+  TestCase,
+  ImportCasesInput,
+  ImportResult,
+  CaseFilters,
+  CreateCaseInput,
+} from '@/types';
 
 export function listCases(filters?: CaseFilters): Promise<TestCase[]> {
   const params = new URLSearchParams();
@@ -19,4 +25,8 @@ export function listCases(filters?: CaseFilters): Promise<TestCase[]> {
 
 export function importCases(input: ImportCasesInput): Promise<ImportResult> {
   return post<ImportResult>('/cases/import', input);
+}
+
+export function createCase(input: CreateCaseInput): Promise<TestCase> {
+  return post<TestCase>('/cases', input);
 }

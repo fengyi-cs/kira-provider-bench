@@ -60,8 +60,16 @@ export function ChannelsPage() {
   const [selectedTemplateIds, setSelectedTemplateIds] = useState<Set<string>>(new Set());
   const [uploadedTemplateJson, setUploadedTemplateJson] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState('');
-  const [templateVersion, setTemplateVersion] = useState('1.0.0');
+  const [templateVersion, setTemplateVersion] = useState('M-1.8.0');
   const [isTemplateSaving, setIsTemplateSaving] = useState(false);
+
+  const normalizeTemplateVersion = useCallback((rawVersion: string): string => {
+    const trimmed = rawVersion.trim();
+    if (!trimmed) return 'M-1.8.0';
+    if (trimmed.startsWith('M-')) return trimmed;
+    if (/^\d+(\.\d+)*$/.test(trimmed)) return `M-${trimmed}`;
+    return trimmed;
+  }, []);
 
   // Drag and drop
   const getChannelId = useCallback((ch: Channel) => ch.id, []);
@@ -165,7 +173,7 @@ export function ChannelsPage() {
       setFileMessage({ type: 'success', text: t('channels.templateSaveSuccess') });
       setUploadedTemplateJson(null);
       setTemplateName('');
-      setTemplateVersion('1.0.0');
+      setTemplateVersion('M-1.8.0');
       await loadTemplates();
     } catch (err) {
       setFileMessage({
@@ -325,8 +333,15 @@ export function ChannelsPage() {
     setIsImporting(true);
     setImportMessage(null);
     try {
-      await importAssembly({ path: importPath });
-      setImportMessage({ type: 'success', text: t('channels.importSuccess') });
+      const result = await importAssembly({ path: importPath });
+      setImportMessage({
+        type: 'success',
+        text: t('channels.importSuccessStats', {
+          imported: result.imported,
+          skipped: result.skipped,
+          total: result.total,
+        }),
+      });
       setImportPath('');
       await loadTemplates();
     } catch (err) {
@@ -336,7 +351,7 @@ export function ChannelsPage() {
     }
   };
 
-  const handleFileUpload = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleFileUpload = useCallback((e: JSX.TargetedEvent<HTMLInputElement>) => {
     const file = e.currentTarget.files?.[0];
     if (!file) return;
 
@@ -358,11 +373,22 @@ export function ChannelsPage() {
         setUploadedTemplateJson(JSON.stringify(parsed));
 
         const fileBase = file.name.replace(/\.[^.]+$/, '');
-        const [suggestedName, suggestedVersion] = fileBase.includes('@')
-          ? [fileBase.split('@')[0] ?? fileBase, fileBase.split('@')[1] ?? '1.0.0']
-          : [fileBase, '1.0.0'];
-        setTemplateName(suggestedName.trim());
-        setTemplateVersion(suggestedVersion.trim() || '1.0.0');
+        const [suggestedName, suggestedVersionRaw] = fileBase.includes('@')
+          ? [fileBase.split('@')[0] ?? fileBase, fileBase.split('@')[1] ?? '1.8.0']
+          : [fileBase, '1.8.0'];
+        const parsedName = typeof parsed.model === 'string'
+          ? parsed.model.trim()
+          : typeof parsed.model_name === 'string'
+            ? parsed.model_name.trim()
+            : '';
+        const parsedVersionValue = parsed.model_version ?? parsed.version;
+        const parsedVersion =
+          typeof parsedVersionValue === 'string' || typeof parsedVersionValue === 'number'
+            ? String(parsedVersionValue)
+            : '';
+
+        setTemplateName(parsedName || suggestedName.trim());
+        setTemplateVersion(normalizeTemplateVersion(parsedVersion || suggestedVersionRaw));
       } catch (err) {
         setFileMessage({ type: 'error', text: t('channels.parseFailed') });
         setUploadedTemplateJson(null);
@@ -374,7 +400,7 @@ export function ChannelsPage() {
     reader.readAsText(file);
     
     e.currentTarget.value = '';
-  };
+  }, [normalizeTemplateVersion, t]);
 
   // Trigger reorder on drag state change (when a drop occurs)
   const handleChannelDrop = (e: DragEvent) => {

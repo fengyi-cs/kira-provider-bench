@@ -14,14 +14,16 @@ import {
 import {
   createTemplateFromJson,
   deleteTemplate,
-  importAssembly,
+  importAssembliesFromPath,
   listAssemblies,
   getAssembly,
   type UploadTemplateInput,
 } from "./assemblies.ts";
 import {
+  createCase,
   importCasesFromJSONL,
   listCases,
+  type CreateCaseInput,
   type CaseFilters,
 } from "./cases.ts";
 import {
@@ -175,7 +177,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       if (pathname === "/api/assemblies/import" && method === "POST") {
         const body = await readJsonBody<{ path: string }>(req);
         if (!body.path) return errorResponse("path is required", 400);
-        return jsonResponse(importAssembly(body.path), 201);
+        return jsonResponse(importAssembliesFromPath(body.path), 201);
       }
       if (pathname === "/api/assemblies/upload" && method === "POST") {
         const body = await readJsonBody<UploadTemplateInput>(req);
@@ -206,6 +208,10 @@ export async function handleRequest(req: Request): Promise<Response> {
         if (suite) filters.suite = suite;
         if (assemblyId) filters.assembly_id = assemblyId;
         return jsonResponse(listCases(filters));
+      }
+      if (pathname === "/api/cases" && method === "POST") {
+        const body = await readJsonBody<CreateCaseInput>(req);
+        return jsonResponse(createCase(body), 201);
       }
       if (pathname === "/api/cases/import" && method === "POST") {
         const body = await readJsonBody<{ path: string; assembly_id?: string }>(req);

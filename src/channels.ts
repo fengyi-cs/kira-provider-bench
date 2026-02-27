@@ -137,13 +137,16 @@ export function deleteChannel(id: string): void {
   }
 
   try {
+    db.exec("BEGIN IMMEDIATE TRANSACTION");
+    db.prepare("DELETE FROM test_run_metrics WHERE channel_id = ?").run(id);
+    db.prepare("DELETE FROM test_results WHERE channel_id = ?").run(id);
+    db.prepare("DELETE FROM test_run_channels WHERE channel_id = ?").run(id);
     db.prepare("DELETE FROM channels WHERE id = ?").run(id);
+    db.exec("COMMIT");
   } catch (error) {
-    if (error instanceof Error && error.message.includes("FOREIGN KEY")) {
-      throw new Error(
-        `Cannot delete channel '${id}': it is referenced by existing test runs or results. Delete dependent records first.`
-      );
-    }
+    try {
+      db.exec("ROLLBACK");
+    } catch {}
     throw error;
   }
 }

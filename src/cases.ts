@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  getTestCase,
   insertTestCase,
   listTestCasesByAssembly,
 } from "./db/queries.ts";
@@ -22,9 +23,73 @@ export interface ImportResult {
   total: number;
 }
 
+export interface CreateCaseInput {
+  case_id?: string;
+  suite?: string;
+  assembly_id: string;
+  vars?: string | Record<string, unknown>;
+  user_input?: string;
+}
+
 export interface CaseFilters {
   suite?: string;
   assembly_id?: string;
+}
+
+function ensureAssemblyExists(assemblyId: string): void {
+  const row = db
+    .prepare("SELECT id FROM assemblies WHERE id = ?")
+    .get(assemblyId) as { id: string } | undefined;
+  if (!row) {
+    throw new Error(`Assembly with id '${assemblyId}' not found`);
+  }
+}
+
+function normalizeVars(input: string | Record<string, unknown> | undefined): string {
+  if (input === undefined) return "{}";
+  if (typeof input === "string") {
+    if (!input.trim()) return "{}";
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(input);
+    } catch {
+      throw new Error("vars must be a valid JSON object");
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      throw new Error("vars must be a JSON object");
+    }
+    return JSON.stringify(parsed);
+  }
+  return JSON.stringify(input);
+}
+
+export function createCase(input: CreateCaseInput): TestCase {
+  const assemblyId = input.assembly_id?.trim();
+  if (!assemblyId) {
+    throw new Error("assembly_id is required");
+  }
+  ensureAssemblyExists(assemblyId);
+
+  const caseId = input.case_id?.trim() || `case-${randomUUID().slice(0, 8)}`;
+  const suite = input.suite?.trim() || "default";
+  const vars = normalizeVars(input.vars);
+  const userInput = input.user_input?.trim() ?? "";
+
+  const duplicate = db
+    .prepare("SELECT id FROM test_cases WHERE assembly_id = ? AND case_id = ?")
+    .get(assemblyId, caseId) as { id: string } | undefined;
+  if (duplicate) {
+    throw new Error(`Case '${caseId}' already exists in assembly '${assemblyId}'`);
+  }
+
+  const id = randomUUID();
+  insertTestCase.run(id, caseId, suite, assemblyId, vars, userInput);
+
+  const created = getTestCase.get(id) as TestCase | undefined;
+  if (!created) {
+    throw new Error("Failed to create test case");
+  }
+  return created;
 }
 
 /**

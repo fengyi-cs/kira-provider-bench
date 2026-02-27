@@ -7,6 +7,7 @@ import type {
   Assembly,
   DeleteTemplateResponse,
   ImportAssemblyInput,
+  ImportAssembliesResult,
   UploadTemplateInput,
 } from '@/types';
 
@@ -18,8 +19,8 @@ export function getAssembly(id: string): Promise<Assembly> {
   return get<Assembly>(`/assemblies/${id}`);
 }
 
-export function importAssembly(input: ImportAssemblyInput): Promise<Assembly> {
-  return post<Assembly>('/assemblies/import', input);
+export function importAssembly(input: ImportAssemblyInput): Promise<ImportAssembliesResult> {
+  return post<ImportAssembliesResult>('/assemblies/import', input);
 }
 
 export function uploadTemplate(input: UploadTemplateInput): Promise<Assembly> {

@@ -192,15 +192,30 @@ describe("e2e API workflow", () => {
 
     const fixtureRoot = await mkdtemp(join(tmpdir(), "kpb-e2e-"));
     const assemblyDir = join(fixtureRoot, "kpb-e2e@1.0.0");
+    const nestedAssemblyDir = join(fixtureRoot, "nested", "models");
     const caseId = `case-${randomUUID()}`;
 
     await mkdir(assemblyDir, { recursive: true });
+    await mkdir(nestedAssemblyDir, { recursive: true });
     await writeFile(
       join(assemblyDir, "platform.json"),
       JSON.stringify({
+        model: "gemini-3.0-pro",
+        model_version: "1.8.0",
         header_template: [{ role: "system", content: [{ type: "text", text: "You are test assistant." }] }],
         footer_template: [],
         user_content_template: "Input={{user_input}} Topic={{topic}}",
+      }),
+      "utf-8",
+    );
+    await writeFile(
+      join(nestedAssemblyDir, "backup-template.json"),
+      JSON.stringify({
+        model: "gemini-2.5-pro",
+        model_version: "2.5.0",
+        header_template: [{ role: "system", content: [{ type: "text", text: "Backup template." }] }],
+        footer_template: [],
+        user_content_template: "Backup {{user_input}}",
       }),
       "utf-8",
     );
@@ -249,11 +264,41 @@ describe("e2e API workflow", () => {
       const importAssemblyRes = await fetch(`${appBaseUrl}/api/assemblies/import`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: assemblyDir }),
+        body: JSON.stringify({ path: fixtureRoot }),
       });
       expect(importAssemblyRes.status).toBe(201);
-      const importedAssembly = (await importAssemblyRes.json()) as { id: string };
-      expect(typeof importedAssembly.id).toBe("string");
+      const importedAssemblyResult = (await importAssemblyRes.json()) as {
+        imported: number;
+        skipped: number;
+        total: number;
+        assemblies: Array<{ id: string; name: string }>;
+      };
+      expect(importedAssemblyResult.imported).toBe(2);
+      expect(importedAssemblyResult.skipped).toBe(0);
+      expect(importedAssemblyResult.total).toBe(2);
+
+      const importedAssembly = importedAssemblyResult.assemblies.find(
+        (item) => item.name === "gemini-3.0-pro"
+      );
+      expect(importedAssembly).toBeDefined();
+      if (!importedAssembly) {
+        throw new Error("Expected gemini-3.0-pro assembly to be imported");
+      }
+
+      const createCaseRes = await fetch(`${appBaseUrl}/api/cases`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assembly_id: importedAssembly.id,
+          suite: "manual",
+          vars: { topic: "manual-topic" },
+          user_input: "manual-input",
+        }),
+      });
+      expect(createCaseRes.status).toBe(201);
+      const createdCase = (await createCaseRes.json()) as { case_id: string; suite: string };
+      expect(createdCase.suite).toBe("manual");
+      expect(typeof createdCase.case_id).toBe("string");
 
       const importCasesRes = await fetch(`${appBaseUrl}/api/cases/import`, {
         method: "POST",
@@ -267,6 +312,14 @@ describe("e2e API workflow", () => {
       };
       expect(importCasesResult.imported).toBe(1);
       expect(importCasesResult.skipped).toBe(0);
+
+      const listCasesRes = await fetch(
+        `${appBaseUrl}/api/cases?assembly_id=${encodeURIComponent(importedAssembly.id)}`
+      );
+      expect(listCasesRes.status).toBe(200);
+      const importedCases = (await listCasesRes.json()) as Array<{ case_id: string }>;
+      expect(importedCases.some((item) => item.case_id === caseId)).toBe(true);
+      expect(importedCases.length).toBe(2);
 
       const createRunRes = await fetch(`${appBaseUrl}/api/test-runs`, {
         method: "POST",
@@ -374,6 +427,18 @@ describe("e2e API workflow", () => {
       expect(typeof trends[0]?.run_name).toBe("string");
       expect(typeof trends[0]?.total_requests).toBe("number");
       expect(typeof trends[0]?.connectivity_rate).toBe("number");
+
+      const deleteChannelRes = await fetch(`${appBaseUrl}/api/channels/${createdChannel.id}`, {
+        method: "DELETE",
+      });
+      expect(deleteChannelRes.status).toBe(200);
+      const deleteChannelPayload = (await deleteChannelRes.json()) as { success: boolean };
+      expect(deleteChannelPayload.success).toBe(true);
+
+      const channelsAfterDeleteRes = await fetch(`${appBaseUrl}/api/channels`);
+      expect(channelsAfterDeleteRes.status).toBe(200);
+      const channelsAfterDelete = (await channelsAfterDeleteRes.json()) as Array<{ id: string }>;
+      expect(channelsAfterDelete.some((item) => item.id === createdChannel.id)).toBe(false);
     } finally {
       await rm(fixtureRoot, { recursive: true, force: true });
     }
