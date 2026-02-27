@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { Link } from 'preact-router/match';
+import { useI18n } from '@/i18n';
 
 declare module 'preact-router/match' {
   interface LinkProps {
@@ -14,8 +15,10 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { locale, setLocale, t } = useI18n();
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+  const toggleLocale = () => setLocale(locale === 'zh' ? 'en' : 'zh');
 
   return (
     <div class="min-h-screen bg-bg-subtle flex flex-col">
@@ -26,7 +29,7 @@ export function Layout({ children }: LayoutProps) {
             <div class="flex">
               {/* Logo */}
               <div class="flex-shrink-0 flex items-center">
-                <span class="text-xl font-bold text-primary">Kira Bench</span>
+                <span class="text-xl font-bold text-primary">{t('nav.brand')}</span>
               </div>
               
               {/* Desktop Navigation Links */}
@@ -36,25 +39,36 @@ export function Layout({ children }: LayoutProps) {
                   class="inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                   activeClassName="border-primary text-text-base"
                 >
-                  Test Execution
+                  {t('nav.test')}
                 </Link>
                 <Link
                   href="/channels"
                   class="inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                   activeClassName="border-primary text-text-base"
                 >
-                  Channels
+                  {t('nav.channels')}
                 </Link>
                 <Link
                   href="/trends"
                   class="inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                   activeClassName="border-primary text-text-base"
                 >
-                  Trends
+                  {t('nav.trends')}
                 </Link>
               </nav>
             </div>
-            
+
+            <div class="hidden sm:flex items-center">
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                onClick={toggleLocale}
+              >
+                <span>{t('nav.language')}</span>
+                <span class="text-primary">{locale === 'zh' ? t('lang.en') : t('lang.zh')}</span>
+              </button>
+            </div>
+
             {/* Mobile menu button */}
             <div class="flex items-center sm:hidden">
               <button
@@ -64,7 +78,7 @@ export function Layout({ children }: LayoutProps) {
                 aria-expanded={isMenuOpen}
                 onClick={toggleMenu}
               >
-                <span class="sr-only">Open main menu</span>
+                <span class="sr-only">{t('nav.openMenu')}</span>
                 {/* Icon when menu is closed */}
                 <svg
                   class={`${isMenuOpen ? 'hidden' : 'block'} h-6 w-6`}
@@ -101,7 +115,7 @@ export function Layout({ children }: LayoutProps) {
               activeClassName="bg-blue-50 border-primary text-primary"
               onClick={() => setIsMenuOpen(false)}
             >
-              Test Execution
+              {t('nav.test')}
             </Link>
             <Link
               href="/channels"
@@ -109,7 +123,7 @@ export function Layout({ children }: LayoutProps) {
               activeClassName="bg-blue-50 border-primary text-primary"
               onClick={() => setIsMenuOpen(false)}
             >
-              Channels
+              {t('nav.channels')}
             </Link>
             <Link
               href="/trends"
@@ -117,8 +131,19 @@ export function Layout({ children }: LayoutProps) {
               activeClassName="bg-blue-50 border-primary text-primary"
               onClick={() => setIsMenuOpen(false)}
             >
-              Trends
+              {t('nav.trends')}
             </Link>
+
+            <button
+              type="button"
+              class="w-full text-left pl-3 pr-4 py-2 border-l-4 border-transparent text-gray-600 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-800 text-base font-medium transition-colors"
+              onClick={() => {
+                toggleLocale();
+                setIsMenuOpen(false);
+              }}
+            >
+              {t('nav.language')}: {locale === 'zh' ? t('lang.en') : t('lang.zh')}
+            </button>
           </div>
         </div>
       </header>
