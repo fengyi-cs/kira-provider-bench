@@ -16,6 +16,8 @@ export const insertAssembly = db.prepare(
 );
 export const getAssembly = db.prepare(`SELECT * FROM assemblies WHERE id = ?`);
 export const listAssemblies = db.prepare(`SELECT * FROM assemblies ORDER BY created_at DESC`);
+export const deleteAssembly = db.prepare(`DELETE FROM assemblies WHERE id = ?`);
+export const deleteTestCasesByAssembly = db.prepare(`DELETE FROM test_cases WHERE assembly_id = ?`);
 
 // -- test_cases --
 export const insertTestCase = db.prepare(

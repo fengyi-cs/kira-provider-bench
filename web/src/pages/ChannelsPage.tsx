@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback, useEffect } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { useChannels } from '../hooks/useChannels';
-import { importAssembly } from '../api/assemblies';
+import { deleteTemplate, importAssembly, listAssemblies, uploadTemplate } from '../api/assemblies';
 import { discoverChannelModels } from '../api/channels';
 import type {
+  Assembly,
   Channel,
   CreateChannelInput,
   DiscoveredModelOption,
@@ -54,6 +55,13 @@ export function ChannelsPage() {
   const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [fileMessage, setFileMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<Assembly[]>([]);
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [selectedTemplateIds, setSelectedTemplateIds] = useState<Set<string>>(new Set());
+  const [uploadedTemplateJson, setUploadedTemplateJson] = useState<string | null>(null);
+  const [templateName, setTemplateName] = useState('');
+  const [templateVersion, setTemplateVersion] = useState('1.0.0');
+  const [isTemplateSaving, setIsTemplateSaving] = useState(false);
 
   // Drag and drop
   const getChannelId = useCallback((ch: Channel) => ch.id, []);
@@ -70,6 +78,104 @@ export function ChannelsPage() {
     const lowerQuery = searchQuery.toLowerCase();
     return channels.filter(ch => ch.name.toLowerCase().includes(lowerQuery));
   }, [channels, searchQuery]);
+
+  const filteredTemplates = useMemo(() => {
+    if (!templateSearch) return templates;
+    const lowerQuery = templateSearch.toLowerCase();
+    return templates.filter((item) => {
+      const text = `${item.name} ${item.version} ${item.id}`.toLowerCase();
+      return text.includes(lowerQuery);
+    });
+  }, [templates, templateSearch]);
+
+  const loadTemplates = useCallback(async () => {
+    try {
+      const rows = await listAssemblies();
+      setTemplates(rows);
+    } catch {
+      setActionError(t('channels.importFailed'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void loadTemplates();
+  }, [loadTemplates]);
+
+  const handleTemplateSelectAll = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+    if (e.currentTarget.checked) {
+      setSelectedTemplateIds(new Set(filteredTemplates.map((item) => item.id)));
+      return;
+    }
+    setSelectedTemplateIds(new Set());
+  };
+
+  const handleTemplateSelect = (id: string, checked: boolean) => {
+    const next = new Set(selectedTemplateIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedTemplateIds(next);
+  };
+
+  const handleDeleteTemplate = async (id: string) => {
+    setActionError(null);
+    try {
+      await deleteTemplate(id);
+      setSelectedTemplateIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      await loadTemplates();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('channels.importFailed'));
+    }
+  };
+
+  const handleBatchDeleteTemplates = async () => {
+    if (selectedTemplateIds.size === 0) return;
+    setActionError(null);
+    try {
+      await Promise.all(Array.from(selectedTemplateIds).map((id) => deleteTemplate(id)));
+      setSelectedTemplateIds(new Set());
+      await loadTemplates();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t('channels.templateDeleteFailed'));
+    }
+  };
+
+  const handleSaveUploadedTemplate = async () => {
+    if (!uploadedTemplateJson) {
+      setFileMessage({ type: 'error', text: t('channels.parseFailed') });
+      return;
+    }
+    const name = templateName.trim();
+    const version = templateVersion.trim();
+    if (!name || !version) {
+      setFileMessage({ type: 'error', text: t('channels.formRequired') });
+      return;
+    }
+
+    setIsTemplateSaving(true);
+    try {
+      await uploadTemplate({
+        name,
+        version,
+        platform_json: uploadedTemplateJson,
+      });
+      setFileMessage({ type: 'success', text: t('channels.templateSaveSuccess') });
+      setUploadedTemplateJson(null);
+      setTemplateName('');
+      setTemplateVersion('1.0.0');
+      await loadTemplates();
+    } catch (err) {
+      setFileMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : t('channels.importFailed'),
+      });
+    } finally {
+      setIsTemplateSaving(false);
+    }
+  };
 
   const handleSelectAll = (e: JSX.TargetedEvent<HTMLInputElement>) => {
     if (e.currentTarget.checked) {
@@ -222,6 +328,7 @@ export function ChannelsPage() {
       await importAssembly({ path: importPath });
       setImportMessage({ type: 'success', text: t('channels.importSuccess') });
       setImportPath('');
+      await loadTemplates();
     } catch (err) {
       setImportMessage({ type: 'error', text: err instanceof Error ? err.message : t('channels.importFailed') });
     } finally {
@@ -248,8 +355,17 @@ export function ChannelsPage() {
           type: 'success', 
           text: t('channels.validTemplate') 
         });
+        setUploadedTemplateJson(JSON.stringify(parsed));
+
+        const fileBase = file.name.replace(/\.[^.]+$/, '');
+        const [suggestedName, suggestedVersion] = fileBase.includes('@')
+          ? [fileBase.split('@')[0] ?? fileBase, fileBase.split('@')[1] ?? '1.0.0']
+          : [fileBase, '1.0.0'];
+        setTemplateName(suggestedName.trim());
+        setTemplateVersion(suggestedVersion.trim() || '1.0.0');
       } catch (err) {
         setFileMessage({ type: 'error', text: t('channels.parseFailed') });
+        setUploadedTemplateJson(null);
       }
     };
     reader.onerror = () => {
@@ -428,6 +544,32 @@ export function ChannelsPage() {
                   {fileMessage.text}
                 </div>
               )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <Input
+                  label={t('channels.templateName')}
+                  placeholder={t('channels.templateNamePlaceholder')}
+                  value={templateName}
+                  onInput={(e) => setTemplateName(e.currentTarget.value)}
+                  fullWidth
+                />
+                <Input
+                  label={t('channels.templateVersion')}
+                  placeholder={t('channels.templateVersionPlaceholder')}
+                  value={templateVersion}
+                  onInput={(e) => setTemplateVersion(e.currentTarget.value)}
+                  fullWidth
+                />
+              </div>
+
+              <Button
+                onClick={() => void handleSaveUploadedTemplate()}
+                isLoading={isTemplateSaving}
+                disabled={!uploadedTemplateJson || !templateName.trim() || !templateVersion.trim()}
+                className="w-full sm:w-auto"
+              >
+                {t('channels.templateSave')}
+              </Button>
             </div>
 
             <div className="border-t border-gray-200"></div>
@@ -452,6 +594,76 @@ export function ChannelsPage() {
                 </div>
               )}
             </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <Card title={t('channels.templatesTitle')}>
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <SearchInput
+                value={templateSearch}
+                onChange={setTemplateSearch}
+                placeholder={t('channels.templatesSearchPlaceholder')}
+                className="w-full sm:w-72"
+              />
+              {selectedTemplateIds.size > 0 && (
+                <Button variant="danger" size="sm" onClick={() => void handleBatchDeleteTemplates()}>
+                  {t('channels.templateDeleteSelected', { count: selectedTemplateIds.size })}
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="select-all-templates"
+                checked={selectedTemplateIds.size === filteredTemplates.length && filteredTemplates.length > 0}
+                onChange={handleTemplateSelectAll}
+                label={t('common.selectAll')}
+              />
+            </div>
+
+            {filteredTemplates.length === 0 ? (
+              <EmptyState
+                title={t('channels.noTemplates')}
+                description={t('channels.noTemplatesDesc')}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredTemplates.map((item) => (
+                  <Card key={item.id} className="h-full flex flex-col">
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={selectedTemplateIds.has(item.id)}
+                          onChange={(e) => handleTemplateSelect(item.id, e.currentTarget.checked)}
+                        />
+                        <div>
+                          <h3 className="font-medium text-gray-900">{item.name}</h3>
+                          <p className="text-xs text-gray-500">v{item.version}</p>
+                        </div>
+                      </div>
+                      <Badge variant="primary">JSON</Badge>
+                    </div>
+
+                    <div className="text-xs text-gray-500 font-mono rounded-md border border-gray-200 bg-gray-50 px-2 py-1 truncate" title={item.id}>
+                      {item.id}
+                    </div>
+
+                    <div className="mt-3 text-xs text-gray-500">
+                      {new Date(item.created_at).toLocaleString()}
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">
+                      <Button variant="danger" size="sm" onClick={() => void handleDeleteTemplate(item.id)}>
+                        {t('common.delete')}
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </Card>
       </div>

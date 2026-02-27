@@ -64,6 +64,16 @@ export interface ImportAssemblyInput {
   path: string;
 }
 
+export interface UploadTemplateInput {
+  name: string;
+  version: string;
+  platform_json: string;
+}
+
+export interface DeleteTemplateResponse {
+  success: boolean;
+}
+
 // ============ TestCase 相关 ============
 
 export interface TestCase {

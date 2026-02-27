@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import {
+  deleteAssembly as deleteAssemblyStmt,
+  deleteTestCasesByAssembly,
   insertAssembly,
   getAssembly as getAssemblyStmt,
   listAssemblies as listAssembliesStmt,
@@ -15,6 +17,12 @@ export interface Assembly {
   created_at: string;
 }
 
+export interface UploadTemplateInput {
+  name: string;
+  version: string;
+  platform_json: string;
+}
+
 const REQUIRED_KEYS = [
   "header_template",
   "footer_template",
@@ -26,6 +34,14 @@ const REQUIRED_KEYS = [
  * Directory basename must follow the `name@version` convention.
  * Required keys in platform.json: header_template, footer_template, user_content_template.
  */
+function validatePlatformJson(parsed: Record<string, unknown>, sourceName: string): void {
+  for (const key of REQUIRED_KEYS) {
+    if (!(key in parsed)) {
+      throw new Error(`Missing required key '${key}' in '${sourceName}'`);
+    }
+  }
+}
+
 export function importAssembly(dirPath: string): Assembly {
   // Parse name@version from directory basename
   const dirName = basename(dirPath);
@@ -70,14 +86,7 @@ export function importAssembly(dirPath: string): Assembly {
     );
   }
 
-  // Validate required keys
-  for (const key of REQUIRED_KEYS) {
-    if (!(key in parsed)) {
-      throw new Error(
-        `Missing required key '${key}' in '${platformPath}'`
-      );
-    }
-  }
+  validatePlatformJson(parsed, platformPath);
 
   // Store in DB
   const id = randomUUID();
@@ -89,6 +98,37 @@ export function importAssembly(dirPath: string): Assembly {
     throw new Error("Failed to insert assembly into database");
   }
   return created;
+}
+
+export function createTemplateFromJson(input: UploadTemplateInput): Assembly {
+  const name = input.name?.trim();
+  const version = input.version?.trim();
+  const rawJson = input.platform_json?.trim();
+
+  if (!name) throw new Error("Template name is required");
+  if (!version) throw new Error("Template version is required");
+  if (!rawJson) throw new Error("platform_json is required");
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawJson) as Record<string, unknown>;
+  } catch {
+    throw new Error("Invalid JSON in template file");
+  }
+
+  validatePlatformJson(parsed, `${name}@${version}`);
+
+  const id = randomUUID();
+  insertAssembly.run(id, name, version, JSON.stringify(parsed));
+  const created = getAssembly(id);
+  if (!created) throw new Error("Failed to insert template into database");
+  return created;
+}
+
+export function deleteTemplate(id: string): { success: boolean } {
+  deleteTestCasesByAssembly.run(id);
+  const result = deleteAssemblyStmt.run(id) as { changes?: number };
+  return { success: (result.changes ?? 0) > 0 };
 }
 
 /**

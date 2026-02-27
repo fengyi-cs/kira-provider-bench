@@ -12,9 +12,12 @@ import {
   type DiscoverModelsInput,
 } from "./model-discovery.ts";
 import {
+  createTemplateFromJson,
+  deleteTemplate,
   importAssembly,
   listAssemblies,
   getAssembly,
+  type UploadTemplateInput,
 } from "./assemblies.ts";
 import {
   importCasesFromJSONL,
@@ -174,12 +177,26 @@ export async function handleRequest(req: Request): Promise<Response> {
         if (!body.path) return errorResponse("path is required", 400);
         return jsonResponse(importAssembly(body.path), 201);
       }
+      if (pathname === "/api/assemblies/upload" && method === "POST") {
+        const body = await readJsonBody<UploadTemplateInput>(req);
+        return jsonResponse(createTemplateFromJson(body), 201);
+      }
       if (pathname.startsWith("/api/assemblies/") && pathname !== "/api/assemblies/import" && method === "GET") {
         const id = extractPathParam(pathname, "/api/assemblies/");
         if (!id) return errorResponse("Missing assembly id", 400);
         const assembly = getAssembly(id);
         if (!assembly) return errorResponse("Assembly not found", 404);
         return jsonResponse(assembly);
+      }
+      if (
+        pathname.startsWith("/api/assemblies/")
+        && pathname !== "/api/assemblies/import"
+        && pathname !== "/api/assemblies/upload"
+        && method === "DELETE"
+      ) {
+        const id = extractPathParam(pathname, "/api/assemblies/");
+        if (!id) return errorResponse("Missing assembly id", 400);
+        return jsonResponse(deleteTemplate(id));
       }
 
       if (pathname === "/api/cases" && method === "GET") {
