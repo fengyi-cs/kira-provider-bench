@@ -3,7 +3,13 @@
  */
 
 import { get, post, put, del } from './client';
-import type { Channel, CreateChannelInput, UpdateChannelInput } from '@/types';
+import type {
+  Channel,
+  CreateChannelInput,
+  DiscoverChannelModelsInput,
+  DiscoverChannelModelsResponse,
+  UpdateChannelInput,
+} from '@/types';
 
 export function listChannels(): Promise<Channel[]> {
   return get<Channel[]>('/channels');
@@ -23,4 +29,10 @@ export function updateChannel(id: string, input: UpdateChannelInput): Promise<Ch
 
 export function deleteChannel(id: string): Promise<{ success: boolean }> {
   return del<{ success: boolean }>(`/channels/${id}`);
+}
+
+export function discoverChannelModels(
+  input: DiscoverChannelModelsInput,
+): Promise<DiscoverChannelModelsResponse> {
+  return post<DiscoverChannelModelsResponse>('/channels/discover-models', input);
 }

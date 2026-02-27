@@ -32,6 +32,24 @@ export interface UpdateChannelInput {
   model?: string;
 }
 
+export interface DiscoverChannelModelsInput {
+  base_url: string;
+  api_key: string;
+  provider_name?: string;
+}
+
+export interface DiscoveredModelOption {
+  id: string;
+  label: string;
+}
+
+export interface DiscoverChannelModelsResponse {
+  provider: string;
+  models: DiscoveredModelOption[];
+  attemptedProviders: string[];
+  warnings: string[];
+}
+
 // ============ Assembly 相关 ============
 
 export interface Assembly {

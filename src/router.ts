@@ -8,6 +8,10 @@ import {
   type UpdateChannelInput,
 } from "./channels.ts";
 import {
+  discoverModels,
+  type DiscoverModelsInput,
+} from "./model-discovery.ts";
+import {
   importAssembly,
   listAssemblies,
   getAssembly,
@@ -126,6 +130,21 @@ export async function handleRequest(req: Request): Promise<Response> {
       if (pathname === "/api/channels" && method === "POST") {
         const body = await readJsonBody<CreateChannelInput>(req);
         return jsonResponse(createChannel(body), 201);
+      }
+      if (pathname === "/api/channels/discover-models" && method === "POST") {
+        const body = await readJsonBody<DiscoverModelsInput>(req);
+        const baseUrl = body.base_url?.trim();
+        const apiKey = body.api_key?.trim();
+
+        if (!baseUrl) return errorResponse("base_url is required", 400);
+        if (!apiKey) return errorResponse("api_key is required", 400);
+
+        const result = await discoverModels({
+          base_url: baseUrl,
+          api_key: apiKey,
+          provider_name: body.provider_name,
+        });
+        return jsonResponse(result);
       }
       if (pathname.startsWith("/api/channels/") && method === "GET") {
         const id = extractPathParam(pathname, "/api/channels/");
