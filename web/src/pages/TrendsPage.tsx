@@ -9,16 +9,10 @@ import { Loading } from '../components/Loading';
 import { EmptyState } from '../components/EmptyState';
 import { Button } from '../components/Button';
 import type { TrendDataPoint } from '../types';
-
-const METRIC_OPTIONS = [
-  { label: 'Connectivity Rate', value: 'connectivity_rate' },
-  { label: 'Business Refusal Rate', value: 'business_refusal_rate' },
-  { label: 'Truncation Rate', value: 'truncation_rate' },
-  { label: 'Avg Response Time', value: 'avg_response_time_ms' },
-  { label: 'P95 Response Time', value: 'p95_response_time_ms' },
-];
+import { useI18n } from '../i18n';
 
 export function TrendsPage() {
+  const { t } = useI18n();
   const {
     channels,
     isLoading,
@@ -33,6 +27,14 @@ export function TrendsPage() {
   const [chartType, setChartType] = useState<'line' | 'bar'>('line');
   const [sortKey, setSortKey] = useState<string>('run_created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+
+  const metricOptions = [
+    { label: t('trends.metric.connectivity'), value: 'connectivity_rate' },
+    { label: t('trends.metric.refusal'), value: 'business_refusal_rate' },
+    { label: t('trends.metric.truncation'), value: 'truncation_rate' },
+    { label: t('trends.metric.avg'), value: 'avg_response_time_ms' },
+    { label: t('trends.metric.p95'), value: 'p95_response_time_ms' },
+  ];
 
   const handleSort = (key: string, direction: 'asc' | 'desc') => {
     setSortKey(key);
@@ -54,52 +56,52 @@ export function TrendsPage() {
   const columns: Column<TrendDataPoint & { channel_name: string }>[] = [
     {
       key: 'run_created_at',
-      title: 'Date',
+      title: t('trends.column.date'),
       sortable: true,
       render: (item) => new Date(item.run_created_at).toLocaleString(),
     },
     {
       key: 'channel_name',
-      title: 'Channel',
+      title: t('trends.column.channel'),
       sortable: true,
     },
     {
       key: 'connectivity_rate',
-      title: 'Connectivity',
+      title: t('trends.column.connectivity'),
       sortable: true,
       render: (item) => `${(item.connectivity_rate * 100).toFixed(2)}%`,
     },
     {
       key: 'business_refusal_rate',
-      title: 'Refusal',
+      title: t('trends.column.refusal'),
       sortable: true,
       render: (item) => `${(item.business_refusal_rate * 100).toFixed(2)}%`,
     },
     {
       key: 'truncation_rate',
-      title: 'Truncation',
+      title: t('trends.column.truncation'),
       sortable: true,
       render: (item) => `${(item.truncation_rate * 100).toFixed(2)}%`,
     },
     {
       key: 'avg_response_time_ms',
-      title: 'Avg Time (ms)',
+      title: t('trends.column.avg'),
       sortable: true,
       render: (item) => item.avg_response_time_ms.toFixed(0),
     },
     {
       key: 'p95_response_time_ms',
-      title: 'P95 Time (ms)',
+      title: t('trends.column.p95'),
       sortable: true,
       render: (item) => item.p95_response_time_ms.toFixed(0),
     },
     {
       key: 'run_status',
-      title: 'Status',
+      title: t('trends.column.status'),
       sortable: true,
       render: (item) => (
         <Badge variant={item.run_status === 'completed' ? 'success' : 'danger'}>
-          {item.run_status}
+          {item.run_status === 'completed' ? t('trends.completed') : item.run_status}
         </Badge>
       ),
     },
@@ -108,7 +110,7 @@ export function TrendsPage() {
   if (isLoading && channels.length === 0) {
     return (
       <div class="flex h-full items-center justify-center">
-        <Loading size="lg" text="Loading trends data..." />
+        <Loading size="lg" text={t('trends.loading')} />
       </div>
     );
   }
@@ -116,9 +118,9 @@ export function TrendsPage() {
   if (error) {
     return (
       <EmptyState
-        title="Error Loading Trends"
+        title={t('trends.loadError')}
         description={error}
-        action={{ label: 'Retry', onClick: refresh }}
+        action={{ label: t('common.retry'), onClick: refresh }}
       />
     );
   }
@@ -128,34 +130,34 @@ export function TrendsPage() {
   return (
     <div class="animate-page-transition space-y-6">
       <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-bold text-gray-900">Historical Trends</h1>
-        <Button variant="secondary" size="sm" onClick={refresh}>Refresh</Button>
+        <h1 class="text-2xl font-bold text-gray-900">{t('trends.title')}</h1>
+        <Button variant="secondary" size="sm" onClick={refresh}>{t('common.refresh')}</Button>
       </div>
 
       <Card>
         <div class="flex flex-wrap gap-4">
           <div class="w-full sm:w-auto">
             <Select
-              label="Channels"
+              label={t('trends.channels')}
               options={channelOptions}
               value={filters.selectedChannels}
               onChange={(val) => updateFilters({ selectedChannels: val as string[] })}
               multiple
-              placeholder="Select channels..."
+              placeholder={t('test.channels')}
               fullWidth
             />
           </div>
           <div class="w-full sm:w-auto">
             <Select
-              label="Metric"
-              options={METRIC_OPTIONS}
+              label={t('trends.metric')}
+              options={metricOptions}
               value={filters.metric}
               onChange={(val) => updateFilters({ metric: val as MetricType })}
               fullWidth
             />
           </div>
           <div class="flex flex-col gap-1.5 w-full sm:w-auto">
-            <label class="text-sm font-medium leading-none text-gray-700" for="trend-start-date">Date Range</label>
+            <label class="text-sm font-medium leading-none text-gray-700" for="trend-start-date">{t('trends.dateRange')}</label>
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
               <input
                 id="trend-start-date"
@@ -170,7 +172,7 @@ export function TrendsPage() {
                   });
                 }}
               />
-              <span class="text-gray-500 hidden sm:inline">to</span>
+              <span class="text-gray-500 hidden sm:inline">-</span>
               <input
                 id="trend-end-date"
                 type="date"
@@ -190,7 +192,7 @@ export function TrendsPage() {
                   onClick={() => updateFilters({ dateRange: null })}
                   class="mt-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 sm:mt-0"
                 >
-                  Clear
+                  {t('trends.clear')}
                 </button>
               )}
             </div>
@@ -203,7 +205,7 @@ export function TrendsPage() {
           <Card
             title={
               <div class="flex items-center justify-between">
-                <h3 class="text-lg font-medium text-gray-900">Trend Chart</h3>
+                <h3 class="text-lg font-medium text-gray-900">{t('trends.chart')}</h3>
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
@@ -212,7 +214,7 @@ export function TrendsPage() {
                       chartType === 'line' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'
                     }`}
                   >
-                    Line
+                    {t('trends.line')}
                   </button>
                   <button
                     type="button"
@@ -221,7 +223,7 @@ export function TrendsPage() {
                       chartType === 'bar' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:bg-gray-100'
                     }`}
                   >
-                    Bar
+                    {t('trends.bar')}
                   </button>
                 </div>
               </div>
@@ -230,7 +232,7 @@ export function TrendsPage() {
             <TrendChart data={filteredTrends} metric={filters.metric} chartType={chartType} />
           </Card>
 
-          <Card title="Data Table" noPadding>
+          <Card title={t('trends.table')} noPadding>
             <Table
               data={sortedTableData}
               columns={columns}
@@ -244,8 +246,8 @@ export function TrendsPage() {
         </>
       ) : (
         <EmptyState
-          title="No Data Available"
-          description="Try adjusting your filters or run some tests first."
+          title={t('trends.noData')}
+          description={t('trends.noDataDesc')}
         />
       )}
     </div>

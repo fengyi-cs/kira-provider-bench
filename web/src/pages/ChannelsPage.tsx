@@ -1,19 +1,28 @@
-import { useState, useMemo, useCallback } from 'preact/hooks';
+import { useState, useMemo, useCallback, useEffect } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { useChannels } from '../hooks/useChannels';
 import { importAssembly } from '../api/assemblies';
-import type { Channel, CreateChannelInput, UpdateChannelInput } from '../types';
+import { discoverChannelModels } from '../api/channels';
+import type {
+  Channel,
+  CreateChannelInput,
+  DiscoveredModelOption,
+  UpdateChannelInput,
+} from '../types';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
+import { Select } from '../components/Select';
 import { Modal } from '../components/Modal';
 import { SearchInput } from '../components/SearchInput';
 import { EmptyState } from '../components/EmptyState';
 import { Checkbox } from '../components/Checkbox';
 import { Badge } from '../components/Badge';
 import { useDragSort } from '../hooks/useDragSort';
+import { useI18n } from '../i18n';
 
 export function ChannelsPage() {
+  const { t } = useI18n();
   const {
     channels,
     isLoading,
@@ -34,6 +43,10 @@ export function ChannelsPage() {
   const [formData, setFormData] = useState<Partial<CreateChannelInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [modelOptions, setModelOptions] = useState<DiscoveredModelOption[]>([]);
+  const [isModelLoading, setIsModelLoading] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
+  const [modelProvider, setModelProvider] = useState<string | null>(null);
 
   // Import state
   const [importPath, setImportPath] = useState('');
@@ -83,7 +96,7 @@ export function ChannelsPage() {
       await removeChannels(Array.from(selectedIds));
       setSelectedIds(new Set());
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to batch delete channels');
+      setActionError(err instanceof Error ? err.message : t('channels.importFailed'));
     }
   };
 
@@ -108,6 +121,9 @@ export function ChannelsPage() {
       });
     }
     setFormError(null);
+    setModelError(null);
+    setModelProvider(null);
+    setModelOptions([]);
     setIsModalOpen(true);
   };
 
@@ -115,14 +131,67 @@ export function ChannelsPage() {
     setIsModalOpen(false);
     setEditingChannel(null);
     setFormData({});
+    setModelOptions([]);
+    setModelError(null);
+    setModelProvider(null);
   };
+
+  const canDiscoverModels = Boolean(formData.base_url?.trim() && formData.api_key?.trim());
+
+  const fetchModelOptions = useCallback(async () => {
+    if (!canDiscoverModels) {
+      setModelOptions([]);
+      setModelError(null);
+      setModelProvider(null);
+      return;
+    }
+
+    setIsModelLoading(true);
+    setModelError(null);
+    try {
+      const result = await discoverChannelModels({
+        base_url: formData.base_url?.trim() ?? '',
+        api_key: formData.api_key?.trim() ?? '',
+        provider_name: formData.provider_name?.trim() || undefined,
+      });
+      setModelOptions(result.models);
+      setModelProvider(result.provider);
+      if (!formData.model && result.models.length > 0) {
+        setFormData((prev) => ({ ...prev, model: result.models[0]?.id ?? '' }));
+      }
+      if (result.models.length === 0) {
+        setModelError(t('channels.modelEmpty'));
+      }
+    } catch (error) {
+      setModelOptions([]);
+      setModelProvider(null);
+      const message = error instanceof Error ? error.message : t('channels.modelDiscoverFailed');
+      setModelError(message);
+    } finally {
+      setIsModelLoading(false);
+    }
+  }, [canDiscoverModels, formData.api_key, formData.base_url, formData.model, formData.provider_name, t]);
+
+  useEffect(() => {
+    if (!isModalOpen || !canDiscoverModels) return;
+    const timer = window.setTimeout(() => {
+      void fetchModelOptions();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [isModalOpen, canDiscoverModels, fetchModelOptions]);
 
   const handleFormSubmit = async (e: JSX.TargetedEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
 
-    if (!formData.name || !formData.base_url) {
-      setFormError('Name and Base URL are required');
+    if (
+      !formData.name?.trim()
+      || !formData.provider_name?.trim()
+      || !formData.base_url?.trim()
+      || !formData.api_key?.trim()
+      || !formData.model?.trim()
+    ) {
+      setFormError(t('channels.formRequired'));
       return;
     }
 
@@ -135,7 +204,7 @@ export function ChannelsPage() {
       }
       handleCloseModal();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to save channel');
+      setFormError(err instanceof Error ? err.message : t('channels.importFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -143,7 +212,7 @@ export function ChannelsPage() {
 
   const handleImport = async () => {
     if (!importPath) {
-      setImportMessage({ type: 'error', text: 'Please enter a path' });
+      setImportMessage({ type: 'error', text: t('channels.importPathRequired') });
       return;
     }
 
@@ -151,10 +220,10 @@ export function ChannelsPage() {
     setImportMessage(null);
     try {
       await importAssembly({ path: importPath });
-      setImportMessage({ type: 'success', text: 'Assembly imported successfully' });
+      setImportMessage({ type: 'success', text: t('channels.importSuccess') });
       setImportPath('');
     } catch (err) {
-      setImportMessage({ type: 'error', text: err instanceof Error ? err.message : 'Import failed' });
+      setImportMessage({ type: 'error', text: err instanceof Error ? err.message : t('channels.importFailed') });
     } finally {
       setIsImporting(false);
     }
@@ -171,20 +240,20 @@ export function ChannelsPage() {
         const parsed = JSON.parse(content);
         
         if (!parsed.header_template || !parsed.footer_template || !parsed.user_content_template) {
-          setFileMessage({ type: 'error', text: 'Invalid format: missing header_template, footer_template, or user_content_template' });
+          setFileMessage({ type: 'error', text: t('channels.invalidTemplate') });
           return;
         }
         
         setFileMessage({ 
           type: 'success', 
-          text: 'Valid Assembly Platform Template' 
+          text: t('channels.validTemplate') 
         });
       } catch (err) {
-        setFileMessage({ type: 'error', text: 'Failed to parse JSON file' });
+        setFileMessage({ type: 'error', text: t('channels.parseFailed') });
       }
     };
     reader.onerror = () => {
-      setFileMessage({ type: 'error', text: 'Failed to read file' });
+      setFileMessage({ type: 'error', text: t('channels.readFailed') });
     };
     reader.readAsText(file);
     
@@ -217,8 +286,8 @@ export function ChannelsPage() {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 animate-page-transition">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">Channels</h1>
-        <Button onClick={() => handleOpenModal()}>Add Channel</Button>
+        <h1 className="text-2xl font-bold text-gray-900">{t('channels.title')}</h1>
+        <Button onClick={() => handleOpenModal()}>{t('channels.add')}</Button>
       </div>
 
       {error && (
@@ -238,13 +307,13 @@ export function ChannelsPage() {
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search channels..."
+            placeholder={t('channels.searchPlaceholder')}
             debounceMs={300}
             className="w-full sm:w-64"
           />
           {selectedIds.size > 0 && (
             <Button variant="danger" size="sm" onClick={handleBatchDelete} className="w-full sm:w-auto">
-              Delete Selected ({selectedIds.size})
+              {t('channels.deleteSelected', { count: selectedIds.size })}
             </Button>
           )}
         </div>
@@ -253,16 +322,16 @@ export function ChannelsPage() {
             id="select-all"
             checked={selectedIds.size === filteredChannels.length && filteredChannels.length > 0}
             onChange={handleSelectAll}
-            label="Select All"
+            label={t('common.selectAll')}
           />
         </div>
       </div>
 
       {filteredChannels.length === 0 ? (
         <EmptyState
-          title="No channels found"
-          description={searchQuery ? "Try adjusting your search query." : "Get started by adding a new channel."}
-          action={!searchQuery && <Button onClick={() => handleOpenModal()}>Add Channel</Button>}
+          title={searchQuery ? t('channels.noSearch') : t('channels.noData')}
+          description={searchQuery ? t('channels.noSearchDesc') : t('channels.noDataDesc')}
+          action={!searchQuery && <Button onClick={() => handleOpenModal()}>{t('channels.add')}</Button>}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -273,12 +342,6 @@ export function ChannelsPage() {
             return (
               <div
                 key={channel.id}
-                {...dragProps}
-                onDrop={(e) => { dragProps.onDrop(e); handleChannelDrop(e); }}
-                onKeyDown={() => undefined}
-                tabIndex={-1}
-                role="button"
-                aria-label={`Reorder channel ${channel.name}`}
                 className={`relative transition-all duration-200 ease-out ${dragging ? 'opacity-40 scale-95' : ''}`}
               >
                 {dropPos === 'before' && (
@@ -287,11 +350,18 @@ export function ChannelsPage() {
                 <Card className="h-full flex flex-col transition-shadow duration-200 hover:shadow-md">
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-3">
-                      <div className="text-gray-400 cursor-grab active:cursor-grabbing select-none" title="Drag to reorder">
+                      <button
+                        type="button"
+                        className="text-gray-400 cursor-grab active:cursor-grabbing select-none"
+                        title={t('channels.dragReorder')}
+                        aria-label={t('channels.reorderAria', { name: channel.name })}
+                        {...dragProps}
+                        onDrop={(e) => { dragProps.onDrop(e); handleChannelDrop(e); }}
+                      >
                         <svg className="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
                         </svg>
-                      </div>
+                      </button>
                       <div className="cursor-default">
                         <Checkbox
                           checked={selectedIds.has(channel.id)}
@@ -303,18 +373,18 @@ export function ChannelsPage() {
                         <p className="text-sm text-gray-500">{channel.provider_name}</p>
                       </div>
                     </div>
-                    <Badge variant="success">Active</Badge>
+                    <Badge variant="success">{t('channels.active')}</Badge>
                   </div>
                   
                   <div className="space-y-2 flex-grow text-sm">
                     <div className="flex flex-col">
-                      <span className="text-gray-500 text-xs">Model</span>
+                      <span className="text-gray-500 text-xs">{t('channels.model')}</span>
                       <span className="truncate rounded-md border border-gray-200 bg-gray-50 px-2 py-1 font-mono" title={channel.model}>
                         {channel.model || '-'}
                       </span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-gray-500 text-xs">Base URL</span>
+                      <span className="text-gray-500 text-xs">{t('channels.baseUrl')}</span>
                       <span className="truncate rounded-md border border-gray-200 bg-gray-50 px-2 py-1 font-mono" title={channel.base_url}>
                         {channel.base_url}
                       </span>
@@ -323,10 +393,10 @@ export function ChannelsPage() {
 
                   <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100">
                     <Button variant="secondary" size="sm" onClick={() => handleOpenModal(channel)}>
-                      Edit
+                      {t('common.edit')}
                     </Button>
                     <Button variant="danger" size="sm" onClick={() => removeChannel(channel.id)}>
-                      Delete
+                      {t('common.delete')}
                     </Button>
                   </div>
                 </Card>
@@ -340,11 +410,11 @@ export function ChannelsPage() {
       )}
 
       <div className="mt-8">
-        <Card title="Import Assembly">
+        <Card title={t('channels.importAssembly')}>
           <div className="space-y-6">
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-gray-900">1. Validate Assembly File (Client-side)</h3>
-              <p className="text-sm text-gray-600">Upload a platform.json file to verify its format before importing.</p>
+              <h3 className="text-sm font-medium text-gray-900">{t('channels.validateFile')}</h3>
+              <p className="text-sm text-gray-600">{t('channels.validateFileDesc')}</p>
               <div className="flex items-center gap-4">
                 <input
                   type="file"
@@ -363,17 +433,17 @@ export function ChannelsPage() {
             <div className="border-t border-gray-200"></div>
 
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-gray-900">2. Import from Server Path</h3>
-              <p className="text-sm text-gray-600">Enter the absolute or relative path to the assembly directory on the server.</p>
+              <h3 className="text-sm font-medium text-gray-900">{t('channels.importPath')}</h3>
+              <p className="text-sm text-gray-600">{t('channels.importPathDesc')}</p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Input
                   value={importPath}
                   onInput={(e) => setImportPath(e.currentTarget.value)}
-                  placeholder="e.g. ../Mira-Story-Creater/dist/kira.M.gemini-3.0@1.8.0"
+                  placeholder={t('channels.importPathPlaceholder')}
                   fullWidth
                 />
                 <Button onClick={handleImport} isLoading={isImporting} className="w-full sm:w-auto">
-                  Import
+                  {t('common.import')}
                 </Button>
               </div>
               {importMessage && (
@@ -389,7 +459,7 @@ export function ChannelsPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        title={editingChannel ? 'Edit Channel' : 'Add Channel'}
+        title={editingChannel ? t('channels.edit') : t('channels.add')}
       >
         <form onSubmit={handleFormSubmit} className="space-y-4">
           {formError && (
@@ -399,7 +469,7 @@ export function ChannelsPage() {
           )}
           
           <Input
-            label="Name"
+            label={t('channels.name')}
             value={formData.name || ''}
             onInput={(e) => setFormData({ ...formData, name: e.currentTarget.value })}
             required
@@ -407,14 +477,14 @@ export function ChannelsPage() {
           />
           
           <Input
-            label="Provider Name"
+            label={t('channels.provider')}
             value={formData.provider_name || ''}
             onInput={(e) => setFormData({ ...formData, provider_name: e.currentTarget.value })}
             fullWidth
           />
           
           <Input
-            label="Base URL"
+            label={t('channels.baseUrl')}
             type="url"
             value={formData.base_url || ''}
             onInput={(e) => setFormData({ ...formData, base_url: e.currentTarget.value })}
@@ -423,15 +493,49 @@ export function ChannelsPage() {
           />
           
           <Input
-            label="API Key"
+            label={t('channels.apiKey')}
             type="password"
             value={formData.api_key || ''}
             onInput={(e) => setFormData({ ...formData, api_key: e.currentTarget.value })}
             fullWidth
           />
           
+          <div className="space-y-2">
+            <Select
+              label={t('channels.modelSelect')}
+              value={formData.model || ''}
+              onChange={(value) => setFormData({ ...formData, model: value as string })}
+              options={modelOptions.map((item) => ({ value: item.id, label: item.label }))}
+              placeholder={
+                isModelLoading
+                  ? t('channels.modelLoading')
+                  : (canDiscoverModels ? t('channels.modelSelectPlaceholder') : t('channels.modelSelectPlaceholder'))
+              }
+              disabled={isModelLoading || !canDiscoverModels}
+              fullWidth
+            />
+            <div className="flex items-center justify-between gap-3 text-xs text-gray-500">
+              <span>
+                {modelProvider
+                  ? t('channels.modelSource', { provider: modelProvider })
+                  : t('channels.modelEmpty')}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void fetchModelOptions()}
+                disabled={!canDiscoverModels}
+              >
+                {t('channels.modelRefresh')}
+              </Button>
+            </div>
+            {modelError && <p className="text-xs text-red-600">{modelError}</p>}
+          </div>
+
           <Input
-            label="Model"
+            label={t('channels.modelManual')}
+            placeholder={t('channels.modelManualPlaceholder')}
             value={formData.model || ''}
             onInput={(e) => setFormData({ ...formData, model: e.currentTarget.value })}
             fullWidth
@@ -439,10 +543,10 @@ export function ChannelsPage() {
 
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="secondary" onClick={handleCloseModal}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" isLoading={isSubmitting}>
-              Save
+              {t('common.save')}
             </Button>
           </div>
         </form>

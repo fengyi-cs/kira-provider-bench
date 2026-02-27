@@ -7,8 +7,10 @@ import { useTestRun } from '../hooks/useTestRun';
 import { getTestRunReport } from '../api/test-runs';
 import type { Assembly, Channel, TestCase, TestConfig, FullReport, ImportResult } from '../types';
 import { useDragSort } from '../hooks/useDragSort';
+import { useI18n } from '../i18n';
 
 export function TestPage() {
+  const { t } = useI18n();
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [cases, setCases] = useState<TestCase[]>([]);
@@ -56,13 +58,13 @@ export function TestPage() {
         setAssemblies(assembliesData);
         setChannels(channelsData);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to load initial data');
+        setError(err instanceof Error ? err.message : t('test.errorLoadInit'));
       } finally {
         setIsLoading(false);
       }
     };
     loadData();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const loadCases = async () => {
@@ -76,11 +78,11 @@ export function TestPage() {
         setCases(casesData);
         setSelectedCases(casesData.map(c => c.case_id)); // Auto-select all by default
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to load cases');
+        setError(err instanceof Error ? err.message : t('test.errorLoadCases'));
       }
     };
     loadCases();
-  }, [selectedAssembly]);
+  }, [selectedAssembly, t]);
 
   useEffect(() => {
     if (status === 'done' && runId) {
@@ -93,10 +95,10 @@ export function TestPage() {
             setError(null);
           } else {
             setReport(null);
-            setError('Report is not available for this run yet');
+            setError(t('test.errorReportUnavailable'));
           }
         } catch (err: unknown) {
-          setError(err instanceof Error ? err.message : 'Failed to load report');
+          setError(err instanceof Error ? err.message : t('test.errorLoadReport'));
         } finally {
           setReportLoading(false);
         }
@@ -105,12 +107,12 @@ export function TestPage() {
     } else if (status === 'idle' || status === 'running') {
       setReport(null);
     }
-  }, [status, runId]);
+  }, [status, runId, t]);
 
   const handleStartTest = async () => {
-    if (!selectedAssembly) return setError('Please select an assembly');
-    if (selectedChannels.length === 0) return setError('Please select at least one channel');
-    if (selectedCases.length === 0) return setError('Please select at least one test case');
+    if (!selectedAssembly) return setError(t('test.errorSelectAssembly'));
+    if (selectedChannels.length === 0) return setError(t('test.errorSelectChannel'));
+    if (selectedCases.length === 0) return setError(t('test.errorSelectCase'));
     
     setError(null);
     try {
@@ -210,7 +212,7 @@ export function TestPage() {
 
   const handleImportSubmit = async () => {
     if (!importPath.trim()) {
-      setImportError('Please enter a JSONL file path');
+      setImportError(t('channels.importPathRequired'));
       return;
     }
     setImportLoading(true);
@@ -229,7 +231,7 @@ export function TestPage() {
         setSelectedCases(casesData.map(c => c.case_id));
       }
     } catch (err: unknown) {
-      setImportError(err instanceof Error ? err.message : 'Import failed');
+      setImportError(err instanceof Error ? err.message : t('test.importErr'));
     } finally {
       setImportLoading(false);
     }
@@ -261,9 +263,9 @@ export function TestPage() {
   return (
     <div className="animate-page-transition space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Test Execution</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{t('test.title')}</h1>
         {status === 'done' && (
-          <Button variant="secondary" onClick={reset}>New Test</Button>
+          <Button variant="secondary" onClick={reset}>{t('test.new')}</Button>
         )}
       </div>
 
@@ -271,7 +273,7 @@ export function TestPage() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <div className="flex">
             <div className="ml-3">
-              <h3 className="text-sm font-medium text-red-800">Error</h3>
+              <h3 className="text-sm font-medium text-red-800">{t('common.error')}</h3>
               <div className="mt-2 text-sm text-red-700">
                 <p>{error || runError}</p>
               </div>
@@ -283,25 +285,25 @@ export function TestPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Configuration */}
         <div className="lg:col-span-2 space-y-6">
-          <Card title="Test Configuration">
+          <Card title={t('test.configuration')}>
             <div className="space-y-6">
               <div>
                 <Select
-                  label="Assembly"
+                  label={t('test.assembly')}
                   options={assemblyOptions}
                   value={selectedAssembly}
                   onChange={(val) => setSelectedAssembly(val as string)}
-                  placeholder="Select an assembly..."
+                  placeholder={t('test.assemblyPlaceholder')}
                   fullWidth
                   disabled={isRunning}
                 />
               </div>
 
               <div>
-                <p className="block text-sm font-medium text-gray-700 mb-2">Channels</p>
+                <p className="block text-sm font-medium text-gray-700 mb-2">{t('test.channels')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-60 overflow-y-auto p-1">
                   {channels.length === 0 ? (
-                    <p className="text-sm text-gray-500">No channels available.</p>
+                    <p className="text-sm text-gray-500">{t('test.noChannels')}</p>
                   ) : (
                     channels.map(channel => (
                       <button
@@ -337,10 +339,10 @@ export function TestPage() {
               <div>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
                   <p className="block text-sm font-medium text-gray-700">
-                    Test Cases
+                    {t('test.cases')}
                     {totalCaseCount > 0 && (
                       <span className="ml-2 text-xs font-normal text-gray-500">
-                        ({selectedCount}/{totalCaseCount} selected)
+                        {t('test.selectedCount', { selected: selectedCount, total: totalCaseCount })}
                       </span>
                     )}
                   </p>
@@ -351,7 +353,7 @@ export function TestPage() {
                         className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-800"
                         onClick={handleImportOpen}
                       >
-                        Import JSONL
+                        {t('test.importJsonl')}
                       </button>
                     )}
                     {filteredCases.length > 0 && (
@@ -362,7 +364,7 @@ export function TestPage() {
                           onClick={toggleAllFilteredCases}
                           disabled={isRunning}
                         >
-                          {filteredCases.every(c => selectedCases.includes(c.case_id)) ? 'Deselect All' : 'Select All'}
+                          {filteredCases.every(c => selectedCases.includes(c.case_id)) ? t('common.deselectAll') : t('common.selectAll')}
                         </button>
                         <button
                           type="button"
@@ -370,7 +372,7 @@ export function TestPage() {
                           onClick={invertSelection}
                           disabled={isRunning}
                         >
-                          Invert
+                          {t('common.invert')}
                         </button>
                       </>
                     )}
@@ -380,14 +382,14 @@ export function TestPage() {
                         className="text-sm font-medium text-red-600 transition-colors hover:text-red-800"
                         onClick={removeSelectedFromList}
                       >
-                        Remove ({selectedCount})
+                        {t('test.removeSelected', { count: selectedCount })}
                       </button>
                     )}
                   </div>
                 </div>
                 <div className="mb-3">
                   <SearchInput 
-                    placeholder="Search by ID, suite, or content..." 
+                    placeholder={t('test.searchCases')} 
                     value={caseSearch}
                     onChange={setCaseSearch}
                     disabled={isRunning || cases.length === 0}
@@ -397,25 +399,25 @@ export function TestPage() {
                 <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3">
                   {!selectedAssembly ? (
                     <EmptyState
-                      title="No assembly selected"
-                      description="Please select an assembly to load test cases."
+                      title={t('test.noAssembly')}
+                      description={t('test.noAssemblyDesc')}
                       className="border-0 bg-transparent py-6"
                     />
                   ) : totalCaseCount === 0 ? (
                     <EmptyState
-                      title="No test cases"
-                      description="This assembly has no test cases yet. Import a JSONL file to get started."
+                      title={t('test.noCases')}
+                      description={t('test.noCasesDesc')}
                       action={
                         <Button variant="secondary" size="sm" onClick={handleImportOpen}>
-                          Import JSONL
+                          {t('test.importJsonl')}
                         </Button>
                       }
                       className="border-0 bg-transparent py-6"
                     />
                   ) : filteredCases.length === 0 ? (
                     <EmptyState
-                      title="No matches"
-                      description={`No test cases match "${caseSearch}". Try a different search term.`}
+                      title={t('test.noMatch')}
+                      description={t('test.noMatchDesc', { query: caseSearch })}
                       className="border-0 bg-transparent py-6"
                     />
                   ) : (
@@ -427,12 +429,6 @@ export function TestPage() {
                         <div
                           key={c.case_id}
                           className="relative"
-                          {...(isRunning ? {} : caseDragProps)}
-                          onDrop={(e) => { if (!isRunning) { caseDragProps.onDrop(e); handleCaseDrop(e); } }}
-                          onKeyDown={() => undefined}
-                          tabIndex={0}
-                          role="button"
-                          aria-label={`Reorder case ${c.case_id}`}
                         >
                           {dropPos === 'before' && (
                             <div className="absolute -top-1 left-0 right-0 z-10 h-0.5 rounded-full bg-blue-500" />
@@ -442,6 +438,9 @@ export function TestPage() {
                             className={`flex w-full items-center space-x-3 rounded-lg p-2 text-left transition-all duration-200 ease-out hover:bg-gray-50 ${dragging ? 'opacity-40' : ''}`}
                             disabled={isRunning}
                             onClick={() => toggleCase(c.case_id)}
+                            {...(isRunning ? {} : caseDragProps)}
+                            onDrop={(e) => { if (!isRunning) { caseDragProps.onDrop(e); handleCaseDrop(e); } }}
+                            aria-label={`Reorder case ${c.case_id}`}
                           >
                             <div className="text-gray-400 cursor-grab active:cursor-grabbing">
                               <svg className="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -470,38 +469,38 @@ export function TestPage() {
               </div>
 
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-4">Advanced Settings</h4>
+                <h4 className="text-sm font-medium text-gray-900 mb-4">{t('test.advanced')}</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input 
-                    label="Precheck Count" 
+                    label={t('test.precheck')} 
                     type="number" 
                     value={config.precheckCount}
                     onChange={(e) => setConfig({...config, precheckCount: parseInt(e.currentTarget.value) || 0})}
                     disabled={isRunning}
                   />
                   <Input 
-                    label="Test Count" 
+                    label={t('test.count')} 
                     type="number" 
                     value={config.testCount}
                     onChange={(e) => setConfig({...config, testCount: parseInt(e.currentTarget.value) || 0})}
                     disabled={isRunning}
                   />
                   <Input 
-                    label="Concurrent Requests" 
+                    label={t('test.concurrent')} 
                     type="number" 
                     value={config.concurrentRequests}
                     onChange={(e) => setConfig({...config, concurrentRequests: parseInt(e.currentTarget.value) || 0})}
                     disabled={isRunning}
                   />
                   <Input 
-                    label="Timeout (s)" 
+                    label={t('test.timeout')} 
                     type="number" 
                     value={config.requestTimeout}
                     onChange={(e) => setConfig({...config, requestTimeout: parseInt(e.currentTarget.value) || 0})}
                     disabled={isRunning}
                   />
                   <Input 
-                    label="Retry Count" 
+                    label={t('test.retryCount')} 
                     type="number" 
                     value={config.retryCount}
                     onChange={(e) => setConfig({...config, retryCount: parseInt(e.currentTarget.value) || 0})}
@@ -509,13 +508,13 @@ export function TestPage() {
                   />
                   <div className="flex flex-col justify-center space-y-3 mt-6">
                     <Checkbox 
-                      label="Skip on Precheck Fail" 
+                      label={t('test.skipOnPrecheckFail')} 
                       checked={config.skipOnPrecheckFail}
                       onChange={(e) => setConfig({...config, skipOnPrecheckFail: e.currentTarget.checked})}
                       disabled={isRunning}
                     />
                     <Checkbox 
-                      label="Retry on Failure" 
+                      label={t('test.retryOnFailure')} 
                       checked={config.retryOnFailure}
                       onChange={(e) => setConfig({...config, retryOnFailure: e.currentTarget.checked})}
                       disabled={isRunning}
@@ -531,7 +530,7 @@ export function TestPage() {
                 disabled={isRunning || !selectedAssembly || selectedChannels.length === 0 || selectedCases.length === 0}
                 isLoading={isRunning}
               >
-                {isRunning ? 'Test Running...' : 'Start Test'}
+                {isRunning ? t('test.running') : t('test.start')}
               </Button>
             </div>
           </Card>
@@ -540,13 +539,13 @@ export function TestPage() {
         {/* Right Column: Progress */}
         <div className="space-y-6">
           {(status !== 'idle' || runId) && (
-            <Card title="Execution Progress">
+            <Card title={t('test.progress')}>
               <div className="space-y-6">
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-gray-700">Global Status</span>
+                    <span className="text-sm font-medium text-gray-700">{t('test.globalStatus')}</span>
                     <Badge variant={status === 'done' ? 'success' : status === 'error' ? 'danger' : 'primary'}>
-                      {status === 'running' ? (globalProgress.phase === 'precheck' ? 'Prechecking' : 'Testing') : status.toUpperCase()}
+                      {status === 'running' ? (globalProgress.phase === 'precheck' ? t('test.precheck') : t('test.formal')) : status.toUpperCase()}
                     </Badge>
                   </div>
                   <ProgressBar 
@@ -560,7 +559,7 @@ export function TestPage() {
 
                 {Object.keys(channelProgress).length > 0 && (
                   <div className="space-y-4 pt-4 border-t">
-                    <h4 className="text-sm font-medium text-gray-900">Channel Progress</h4>
+                    <h4 className="text-sm font-medium text-gray-900">{t('test.channelProgress')}</h4>
                     {Object.entries(channelProgress).map(([channelName, progress]) => (
                       <div key={channelName} className="space-y-1">
                         <div className="flex justify-between text-xs">
@@ -574,7 +573,7 @@ export function TestPage() {
                           color={progress.status === 'error' ? 'danger' : progress.status === 'done' ? 'success' : 'primary'}
                         />
                         <div className="text-[10px] text-gray-400 text-right">
-                          {progress.phase === 'precheck' ? 'Precheck' : 'Formal'} - {progress.status}
+                          {progress.phase === 'precheck' ? t('test.precheck') : t('test.formal')} - {progress.status}
                         </div>
                       </div>
                     ))}
@@ -598,7 +597,7 @@ export function TestPage() {
 
       {report && !reportLoading && (
         <div className="space-y-6 animate-fade-in mt-8">
-          <h2 className="text-xl font-bold text-gray-900 border-b pb-2">Test Report</h2>
+          <h2 className="text-xl font-bold text-gray-900 border-b pb-2">{t('test.report')}</h2>
           <ReportCard report={report} />
           <ResultTable
             data={report.case_correlation.rows}
@@ -611,12 +610,12 @@ export function TestPage() {
       <Modal
         isOpen={importModalOpen}
         onClose={() => setImportModalOpen(false)}
-        title="Import Test Cases (JSONL)"
+        title={t('test.importModalTitle')}
         size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setImportModalOpen(false)}>
-              {importResult ? 'Close' : 'Cancel'}
+              {importResult ? t('common.close') : t('common.cancel')}
             </Button>
             {!importResult && (
               <Button
@@ -624,15 +623,15 @@ export function TestPage() {
                 isLoading={importLoading}
                 disabled={!importPath.trim() || importLoading}
               >
-                Import
+                {t('common.import')}
               </Button>
             )}
           </>
         }
       >
         <div className="space-y-4">
-          {/* Drag-drop zone */}
-          <div
+          <button
+            type="button"
             className={`relative rounded-xl border-2 border-dashed p-8 text-center transition-all duration-200 ease-out ${
               isDragOver
                 ? 'border-blue-500 bg-blue-50'
@@ -641,55 +640,46 @@ export function TestPage() {
             onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
             onDragLeave={() => setIsDragOver(false)}
             onDrop={handleFileDrop}
-            onKeyDown={() => undefined}
-            tabIndex={0}
-            role="button"
-            aria-label="Drag and drop JSONL file"
+            onClick={() => fileInputRef.current?.click()}
           >
             <svg className="mx-auto h-10 w-10 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             <p className="text-sm text-gray-600 mb-1">
-              Drag a JSONL file here to auto-fill the path
+              {t('test.dragJsonl')}
             </p>
             <p className="text-xs text-gray-400 mb-3">
-              or click to browse for reference
+              {t('test.browse')}
             </p>
-            <button
-              type="button"
-              className="text-sm font-medium text-blue-600 underline transition-colors hover:text-blue-800"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Browse files
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".jsonl,.json"
-              className="hidden"
-              onChange={handleFileSelect}
-            />
-          </div>
+            <span className="text-sm font-medium text-blue-600 underline transition-colors hover:text-blue-800">
+              {t('test.browse')}
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jsonl,.json"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
 
-          {/* Path input */}
           <div>
             <label htmlFor="import-server-path" className="block text-sm font-medium text-gray-700 mb-1">
-              Server file path
+              {t('test.serverPath')}
             </label>
             <Input
               id="import-server-path"
-              placeholder="e.g. ../eval/cases/stress-char.jsonl"
+              placeholder={t('channels.importPathPlaceholder')}
               value={importPath}
               onChange={(e) => setImportPath(e.currentTarget.value)}
               disabled={importLoading}
               fullWidth
             />
             <p className="mt-1 text-xs text-gray-400">
-              Enter the JSONL file path accessible from the server.
+              {t('test.serverPathHint')}
             </p>
           </div>
 
-          {/* Import result feedback */}
           {importResult && (
             <div className="rounded-lg border border-green-200 bg-green-50 p-4">
               <div className="flex items-start">
@@ -697,16 +687,19 @@ export function TestPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
                 <div className="text-sm text-green-800">
-                  <p className="font-medium">Import successful</p>
+                  <p className="font-medium">{t('test.importOk')}</p>
                   <p className="mt-1">
-                    Imported: {importResult.imported} | Skipped: {importResult.skipped} | Total: {importResult.total}
+                    {t('test.importStats', {
+                      imported: importResult.imported,
+                      skipped: importResult.skipped,
+                      total: importResult.total,
+                    })}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Import error feedback */}
           {importError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-4">
               <div className="flex items-start">
@@ -714,7 +707,7 @@ export function TestPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
                 <div className="text-sm text-red-800">
-                  <p className="font-medium">Import failed</p>
+                  <p className="font-medium">{t('test.importErr')}</p>
                   <p className="mt-1">{importError}</p>
                 </div>
               </div>
