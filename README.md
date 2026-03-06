@@ -2,6 +2,8 @@
 
 一个面向大模型服务（LLM Provider）的对比测试工具，帮助你用统一流程评估不同渠道/模型的稳定性、拒答率、截断率和速度表现。
 
+📚 **[快速开始指南](QUICKSTART.md)** | [用户手册](USER_MANUAL.md) | [开发文档](AGENTS.md)**
+
 这个项目既能给技术团队做批量压测，也适合业务同学做日常模型对比。
 
 ## 你可以用它做什么
@@ -19,6 +21,45 @@
 - `测试执行`：创建测试任务，实时查看进度，读取报告
 - `历史趋势`：按通道查看时间趋势，对比不同阶段表现
 
+## Docker 部署（推荐）
+
+### 使用 Docker Compose（最简单）
+
+```bash
+# 构建并启动
+docker-compose up -d
+
+# 查看日志
+docker-compose logs -f
+
+# 停止服务
+docker-compose down
+```
+
+### 使用 Docker 命令
+
+```bash
+# 构建镜像
+docker build -t kira-provider-bench .
+
+# 运行容器
+docker run -d \
+  -p 3000:3000 \
+  -v $(pwd)/data:/app/data \
+  --name kira-bench \
+  kira-provider-bench
+```
+
+### 配置 AI 增强（可选）
+
+```bash
+# 复制环境变量模板
+cp .env.example .env
+
+# 编辑 .env 文件填入你的配置
+# 然后重启容器
+docker-compose restart
+```
 ## 快速开始（最短路径）
 
 1. 安装依赖

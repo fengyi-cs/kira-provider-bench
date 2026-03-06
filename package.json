@@ -1,5 +1,6 @@
 {
   "name": "kira-provider-bench",
+  "version": "1.0.0",
   "module": "src/index.ts",
   "type": "module",
   "private": true,

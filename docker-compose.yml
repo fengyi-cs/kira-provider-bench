@@ -1,0 +1,14 @@
+services:
+  kira-bench:
+    build: .
+    container_name: kira-provider-bench
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      # Optional AI enhancer configuration
+      - AI_ENHANCER_BASE_URL=${AI_ENHANCER_BASE_URL:-}
+      - AI_ENHANCER_API_KEY=${AI_ENHANCER_API_KEY:-}
+      - AI_ENHANCER_MODEL=${AI_ENHANCER_MODEL:-gemini-2.5-flash}
+    restart: unless-stopped
